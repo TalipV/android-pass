@@ -76,7 +76,7 @@ class LogExporterImpl @Inject constructor(
             append("\n")
             append("OS:          Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
             append("\n")
-            append("VERSION:     ${appConfig.versionName}")
+            append("VERSION:     ${appConfig.displayVersionName}") // TAVU
             append("\n")
             append("DEVICE:      ${Build.MANUFACTURER} ${Build.MODEL}")
             append("\n")

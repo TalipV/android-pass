@@ -24,6 +24,9 @@ interface AppConfig {
     val flavor: BuildFlavor
     val versionCode: Int
     val versionName: String
+
+    // TAVU: version shown to the user (upstream version plus our counter)
+    val displayVersionName: String get() = versionName
     val host: String
     val humanVerificationHost: String
     val proxyToken: String?

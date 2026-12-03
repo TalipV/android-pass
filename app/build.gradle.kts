@@ -156,7 +156,16 @@ if (isCucumberRun) {
 
 val jobId: Int = System.getenv("CI_JOB_ID")?.take(3)?.toInt() ?: 0
 val appVersionName: String = "1.43.0"
-val appVersionCode: Int = versionCode(appVersionName)
+
+// TAVU: own counter on top of the upstream version (1.43.0 -> 1.43.0.1, 1.43.0.2, ...). Raise it with
+// every change to the app; reset it to 1 when a new upstream release is merged.
+val tavuVersion = 1
+
+// TAVU: CI passes -PtavuBuildNumber=<run number>, so every build installs as an update. It is added
+// (not multiplied as in the Calendar and Mail forks), because the upstream code is already large;
+// each upstream patch version leaves room for 1000 builds.
+val tavuBuildNumber: Int = (project.findProperty("tavuBuildNumber") as String?)?.toInt() ?: 0
+val appVersionCode: Int = versionCode(appVersionName) + tavuBuildNumber
 val archivesBaseName = "ProtonPass-$appVersionName"
 
 fun versionCode(versionName: String): Int {
@@ -183,7 +192,9 @@ android {
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = appVersionCode
-        versionName = appVersionName
+        // TAVU: the app shows our version; Proton's API gets the upstream one (see PassAppConfig).
+        versionName = "$appVersionName.$tavuVersion"
+        buildConfigField("String", "UPSTREAM_VERSION_NAME", "\"$appVersionName\"")
         testInstrumentationRunner = if (isCucumberRun) {
             "proton.android.pass.uitest.cucumber.PassCucumberTestRunner"
         } else {
@@ -228,6 +239,20 @@ android {
         dataBinding = true // required by Core presentation
     }
 
+    // TAVU: release keystore, passed in by CI (see .github/workflows/build.yml).
+    // Without these variables, release builds fall back to the debug keystore.
+    signingConfigs {
+        val tavuKeystoreFile = System.getenv("TAVU_KEYSTORE_FILE")
+        if (!tavuKeystoreFile.isNullOrEmpty()) {
+            create("tavuRelease") {
+                storeFile = file(tavuKeystoreFile)
+                storePassword = System.getenv("TAVU_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("TAVU_KEY_ALIAS")
+                keyPassword = System.getenv("TAVU_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             isDebuggable = true
@@ -251,7 +276,7 @@ android {
                 isRemoveUnusedResources = true
                 file("proguard").listFiles()?.forEach { proguardFile(it) }
             }
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("tavuRelease") ?: signingConfigs.getByName("debug")
         }
         create("benchmarkRelease") {
             signingConfig = signingConfigs.getByName("debug")
@@ -279,6 +304,8 @@ android {
         }
         create("play") {
             dimension = "version"
+            // TAVU: own package ID, so this build installs next to the original Proton Pass.
+            applicationIdSuffix = ".tavu"
             buildConfigField("Boolean", "ALLOW_SCREENSHOTS_DEFAULT_VALUE", "false")
         }
         create("fdroid") {

@@ -332,7 +332,7 @@ class ProfileViewModel @Inject constructor(
             appLockSectionState = appLockSectionState,
             autofillStatus = autofillStatus,
             itemSummaryUiState = itemSummaryUiState,
-            appVersion = appConfig.versionName,
+            appVersion = appConfig.displayVersionName, // TAVU
             accountType = accountType,
             event = event,
             showUpgradeButton = showUpgradeButton,
@@ -349,7 +349,7 @@ class ProfileViewModel @Inject constructor(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
         initialValue = ProfileUiState.initial(
-            appVersion = appConfig.versionName,
+            appVersion = appConfig.displayVersionName, // TAVU
             passStoreUrl = appConfig.flavor.passStoreUrl()
         )
     )

@@ -35,7 +35,9 @@ class PassAppConfig @Inject constructor(
     override val applicationId: String = BuildConfig.APPLICATION_ID
     override val flavor: BuildFlavor = BuildFlavor.from(BuildConfig.FLAVOR)
     override val versionCode: Int = BuildConfig.VERSION_CODE
-    override val versionName: String = BuildConfig.VERSION_NAME
+    // TAVU: goes to Proton's API and the user agent, which know only upstream versions
+    override val versionName: String = BuildConfig.UPSTREAM_VERSION_NAME
+    override val displayVersionName: String = BuildConfig.VERSION_NAME
     override val host: String = environmentConfiguration.apiHost
     override val humanVerificationHost: String = environmentConfiguration.hv3Host
     override val proxyToken: String? = environmentConfiguration.proxyToken.takeIfNotBlank()
