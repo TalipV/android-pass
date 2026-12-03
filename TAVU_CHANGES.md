@@ -51,3 +51,14 @@ new upstream code.
 - `.github/workflows/build.yml`: builds `playProdRelease` (without the Sentry upload); pushes to
   `tavu` refresh the prerelease `latest`.
 - `CLAUDE.md`, `TAVU_CHANGES.md`.
+
+## 5. Update check
+
+- Whenever the main screen comes to the front, the app reads the title of our GitHub release `latest`
+  in the background (at most every 5 minutes). If that version is newer than the installed one, a dialog
+  locks the app until it is muted for 3 hours or the app is updated; "Open download page" keeps it
+  open. Errors (e.g. offline) show nothing. Only the main screen is locked.
+- `app/src/main/java/.../tavu/update/TavuUpdateCheck.kt` (new, same file in all TAVU apps),
+  `res/values*/strings_tavu_update.xml` (new), provider in `AndroidManifest.xml`.
+- It needs a public repository and the release title "TAVU <version> (...)" that the CI writes. If
+  the repository becomes private, the check finds nothing without any message.
