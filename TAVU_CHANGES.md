@@ -62,3 +62,13 @@ new upstream code.
   `res/values*/strings_tavu_update.xml` (new), provider in `AndroidManifest.xml`.
 - It needs a public repository and the release title "TAVU <version> (...)" that the CI writes. If
   the repository becomes private, the check finds nothing without any message.
+
+## 6. Autofill: city of cleanly marked addresses (since 1.43.0.3)
+
+Upstream looks for words, so it took the standard autocomplete values `address-level1` to
+`address-level4` for a street because of "address". The city (`address-level2`) stayed empty.
+
+- `pass/autofill/impl/.../heuristics/NodeExtractor.kt` (`tavuAddressLevel`): `address-level2` is the city;
+  the other levels (state, districts) are not filled. Also with a prefix like "shipping". Everything
+  else is detected as before.
+- Test: `pass/autofill/impl/src/test/.../TavuAddressLevelTest.kt` (new).

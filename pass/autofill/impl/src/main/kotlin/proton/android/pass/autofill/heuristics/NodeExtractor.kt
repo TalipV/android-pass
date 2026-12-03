@@ -254,6 +254,13 @@ class NodeExtractor(private val requestFlags: List<RequestFlags> = emptyList()) 
             return NodeSupportsAutofillResult.No
         }
 
+        // TAVU: standard names like "address-level2" must not count as an address just because of the word
+        when (tavuAddressLevel(node)) {
+            null -> Unit
+            TAVU_CITY_LEVEL -> return NodeSupportsAutofillResult.Yes(FieldType.City.some())
+            else -> return NodeSupportsAutofillResult.No // state and districts: nothing to fill in
+        }
+
         return when (hasAutofillInfo) {
             // If the node doesn't have autofill info but it's a supported input, maybe we can check the context
             HasAutofillInfoResult.No -> if (isSupportedInput) {
@@ -293,6 +300,12 @@ class NodeExtractor(private val requestFlags: List<RequestFlags> = emptyList()) 
             }
         }
     }
+
+    /** TAVU: 1 to 4 for the autocomplete values "address-level1" to "address-level4", otherwise null. */
+    private fun tavuAddressLevel(node: AutofillNode): Int? =
+        (node.htmlAttributes.map { it.second } + node.autofillHints + node.hintKeywordList.map { it.toString() })
+            .firstNotNullOfOrNull { TAVU_ADDRESS_LEVEL_REGEX.find(it) }
+            ?.groupValues?.get(1)?.toInt()
 
     private fun debugNode(
         node: AutofillNode,
@@ -796,6 +809,8 @@ class NodeExtractor(private val requestFlags: List<RequestFlags> = emptyList()) 
         private val FULL_NAME_REGEX =
             Regex("(?<!user)(?<!last)(name|\\b(nom(?:bre)?(?:complet)?)\\b)", REGEX_OPTIONS)
         private val ADDRESS_REGEX = Regex("nom.*rue")
+        private val TAVU_ADDRESS_LEVEL_REGEX = Regex("(?:^|\\s)address-level([1-4])\\s*$", RegexOption.IGNORE_CASE)
+        private const val TAVU_CITY_LEVEL = 2
     }
 }
 
