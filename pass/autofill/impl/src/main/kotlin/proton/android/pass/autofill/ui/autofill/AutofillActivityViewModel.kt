@@ -18,6 +18,18 @@
 
 package proton.android.pass.autofill.ui.autofill
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import proton.android.pass.domain.PasswordHistoryEntryId
+import proton.android.pass.domain.PasswordHistoryEntry
+import proton.android.pass.data.api.usecases.passwords.ObservePasswordConfig
+import proton.android.pass.data.api.usecases.passwordHistoryEntry.AddOnePasswordHistoryEntryToUser
+import proton.android.pass.crypto.api.context.EncryptionContextProvider
+import proton.android.pass.commonrust.api.passwords.PasswordGenerator
+import kotlinx.datetime.Clock
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.combine
 import android.os.Bundle
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -56,6 +68,7 @@ import proton.android.pass.preferences.UserPreferencesRepository
 import proton.android.pass.preferences.value
 import javax.inject.Inject
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class AutofillActivityViewModel @Inject constructor(
     private val getReadyAccounts: GetReadyAccounts,
@@ -68,7 +81,13 @@ class AutofillActivityViewModel @Inject constructor(
     needsBiometricAuth: NeedsBiometricAuth,
     appConfig: AppConfig,
     observeUpgradeInfo: ObserveUpgradeInfo,
-    private val settingsRepository: InternalSettingsRepository
+    private val settingsRepository: InternalSettingsRepository,
+    // TAVU: "Create new password"
+    private val observePasswordConfig: ObservePasswordConfig,
+    private val passwordGenerator: PasswordGenerator,
+    private val addOnePasswordHistoryEntryToUser: AddOnePasswordHistoryEntryToUser,
+    private val encryptionContextProvider: EncryptionContextProvider,
+    private val clock: Clock
 ) : ViewModel() {
 
     private val closeScreenFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
@@ -83,7 +102,7 @@ class AutofillActivityViewModel @Inject constructor(
 
     private val upgradeActionFlow: Flow<UpgradeAction> = observeUpgradeInfo.observeUpgradeAction()
 
-    internal val stateFlow: StateFlow<AutofillUiState> = combineN(
+    private val baseStateFlow: Flow<AutofillUiState> = combineN(
         themePreferenceState,
         needsBiometricAuth(),
         copyTotpToClipboardPreferenceState,
@@ -130,11 +149,63 @@ class AutofillActivityViewModel @Inject constructor(
             }
         }
     }
+
+    /**
+     * TAVU: generated once per screen (Lazily, so a short trip to the background keeps it) and kept
+     * in the password history at once, so it is not lost if the login is not saved.
+     */
+    private val tavuNewPasswordFlow: StateFlow<TavuNewPassword> = savedStateHandle
+        .getStateFlow<Bundle?>(ARG_EXTRAS_BUNDLE, null)
+        .map { bundle -> bundle?.let(AutofillIntentExtras::tavuWantsNewPassword) }
+        .distinctUntilChanged()
+        .mapLatest { wanted ->
+            when (wanted) {
+                null -> TavuNewPassword.Pending
+                false -> TavuNewPassword.NotWanted
+                true -> TavuNewPassword.Ready(tavuGeneratePassword())
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.Lazily, TavuNewPassword.Pending)
+
+    internal val stateFlow: StateFlow<AutofillUiState> = combine(
+        baseStateFlow,
+        tavuNewPasswordFlow
+    ) { state, newPassword ->
+        when {
+            state !is AutofillUiState.StartAutofillUiState -> state
+            newPassword is TavuNewPassword.Pending -> UninitialisedAutofillUiState
+            newPassword is TavuNewPassword.Ready -> state.copy(
+                autofillAppState = state.autofillAppState.copy(tavuNewPassword = newPassword.password)
+            )
+            else -> state
+        }
+    }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = UninitialisedAutofillUiState
         )
+
+    private suspend fun tavuGeneratePassword(): String {
+        val password = passwordGenerator.generatePassword(observePasswordConfig().first())
+        runCatching {
+            val encrypted = encryptionContextProvider.withEncryptionContextSuspendable { encrypt(password) }
+            addOnePasswordHistoryEntryToUser(
+                PasswordHistoryEntry(
+                    encrypted = encrypted,
+                    createdTime = clock.now().epochSeconds,
+                    passwordHistoryEntryId = PasswordHistoryEntryId(id = 0) // auto-generated
+                )
+            )
+        }.onFailure { PassLogger.w(TAG, "TAVU: could not add the new password to the history") }
+        return password
+    }
+
+    private sealed interface TavuNewPassword {
+        data object Pending : TavuNewPassword
+        data object NotWanted : TavuNewPassword
+        data class Ready(val password: String) : TavuNewPassword
+    }
 
     internal fun signOut(userId: UserId) {
         viewModelScope.launch {

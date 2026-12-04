@@ -222,9 +222,10 @@ class AutofillActivity : FragmentActivity() {
         fun newIntent(
             context: Context,
             data: AutofillData,
-            autofillItem: Option<AutofillItem> = None
+            autofillItem: Option<AutofillItem> = None,
+            tavuNewPassword: Boolean = false
         ): Intent = Intent(context, AutofillActivity::class.java).apply {
-            val extras = AutofillIntentExtras.toExtras(data, autofillItem)
+            val extras = AutofillIntentExtras.toExtras(data, autofillItem, tavuNewPassword)
 
             putExtras(extras)
             setPackage(context.packageName)

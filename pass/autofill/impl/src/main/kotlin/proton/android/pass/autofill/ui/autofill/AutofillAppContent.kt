@@ -18,6 +18,7 @@
 
 package proton.android.pass.autofill.ui.autofill
 
+import proton.android.pass.features.itemcreate.login.CREATE_LOGIN_GRAPH
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.ModalBottomSheetValue
@@ -99,10 +100,10 @@ internal fun AutofillAppContent(
     }
 
     val startDestination = remember {
-        if (needsAuth) {
-            AUTH_GRAPH
-        } else {
-            SelectItem.route
+        when {
+            needsAuth -> AUTH_GRAPH
+            autofillAppState.tavuNewPassword != null -> CREATE_LOGIN_GRAPH // TAVU: "Create new password"
+            else -> SelectItem.route
         }
     }
 

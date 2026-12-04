@@ -18,6 +18,7 @@
 
 package proton.android.pass.autofill
 
+import android.service.autofill.InlinePresentation
 import android.content.Context
 import android.graphics.BlendMode
 import android.graphics.drawable.Icon
@@ -134,16 +135,19 @@ class AutofillServiceManager @Inject constructor(
             1 -> listOf(pinnedIcon(getPresentationSpec(0)))
             2 -> listOf(openApp(getPresentationSpec(0)), pinnedIcon(getPresentationSpec(1)))
             else -> buildList {
+                // TAVU: "Create new password" first on registration forms
+                val offset = if (tavuWantsNewPassword(autofillData)) 1 else 0
+                if (offset == 1) add(createTavuNewPasswordDataset(autofillData, getPresentationSpec(0)))
                 val itemSuggestions = createItemSuggestions(
                     autofillData = autofillData,
-                    maxSuggestionCount = request.maxSuggestionCount,
+                    maxSuggestionCount = request.maxSuggestionCount - offset,
                     suggestedItems = suggestedItems,
-                    getPresentationSpec = getPresentationSpec
+                    getPresentationSpec = { getPresentationSpec(it + offset) }
                 )
                 addAll(itemSuggestions)
 
-                add(openApp(getPresentationSpec(itemSuggestions.lastIndex + 1)))
-                add(pinnedIcon(getPresentationSpec(itemSuggestions.lastIndex + 2)))
+                add(openApp(getPresentationSpec(itemSuggestions.lastIndex + 1 + offset)))
+                add(pinnedIcon(getPresentationSpec(itemSuggestions.lastIndex + 2 + offset)))
             }
         }
     }
@@ -280,7 +284,41 @@ class AutofillServiceManager @Inject constructor(
                     cluster = autofillData.assistInfo.cluster
                 )
             }
+            .let { if (tavuWantsNewPassword(autofillData)) listOf(createTavuNewPasswordDataset(autofillData, null)) + it else it }
             .plus(openAppDataSet)
+    }
+
+    /** TAVU: a login or sign-up form with a field for a new password (autocomplete="new-password"). */
+    private fun tavuWantsNewPassword(autofillData: AutofillData): Boolean =
+        when (val cluster = autofillData.assistInfo.cluster) {
+            is NodeCluster.Login, is NodeCluster.SignUp -> cluster.fields().any { it.isNewPassword }
+            else -> false
+        }
+
+    /** TAVU: "Create new password"; the login is saved before anything is filled in. */
+    private fun createTavuNewPasswordDataset(autofillData: AutofillData, spec: InlinePresentationSpec?): Dataset {
+        val title = context.getString(R.string.tavu_autofill_new_password)
+        val inlinePresentation = if (spec != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            InlinePresentationUtils.create(
+                title = title,
+                subtitle = None,
+                inlinePresentationSpec = spec,
+                pendingIntent = PendingIntentUtils.getLongPressInlinePendingIntent(context),
+                icon = getIcon().some()
+            ).toOption()
+        } else {
+            None
+        }
+        val options = DatasetBuilderOptions(
+            id = "TavuNewPassword".some(),
+            remoteViewPresentation = RemoteViews(context.packageName, R.layout.autofill_item).apply {
+                setTextViewText(R.id.title, title)
+                setViewVisibility(R.id.subtitle, View.GONE)
+            }.some(),
+            inlinePresentation = inlinePresentation,
+            pendingIntent = PendingIntentUtils.getTavuNewPasswordPendingIntent(context, autofillData).some()
+        )
+        return DatasetUtils.buildDataset(options = options, cluster = autofillData.assistInfo.cluster)
     }
 
     @RequiresApi(Build.VERSION_CODES.R)

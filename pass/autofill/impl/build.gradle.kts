@@ -103,6 +103,7 @@ dependencies {
     implementation(projects.pass.clipboard.api)
     implementation(projects.pass.common.api)
     implementation(projects.pass.commonPresentation.api)
+    implementation(projects.pass.commonRust.api) // TAVU: password generator
     implementation(projects.pass.commonPresentation.impl)
     implementation(projects.pass.commonUi.api)
     implementation(projects.pass.commonUi.impl)
@@ -140,6 +141,7 @@ dependencies {
     testImplementation(projects.pass.appConfig.fakes)
     testImplementation(projects.pass.biometry.fakes)
     testImplementation(projects.pass.common.fakes)
+    testImplementation(projects.pass.commonRust.fakes) // TAVU
     testImplementation(projects.pass.commonTest)
     testImplementation(projects.pass.commonUi.fakes)
     testImplementation(projects.pass.clipboard.fakes)

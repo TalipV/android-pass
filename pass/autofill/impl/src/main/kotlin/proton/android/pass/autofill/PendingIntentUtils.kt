@@ -44,6 +44,15 @@ object PendingIntentUtils {
             autofillPendingIntentFlags
         )
 
+    /** TAVU: opens "Create login" with a new password, which is filled in once it is saved. */
+    internal fun getTavuNewPasswordPendingIntent(context: Context, autofillData: AutofillData): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            SuggestionCounter.next(),
+            AutofillActivity.newIntent(context, autofillData, tavuNewPassword = true),
+            autofillPendingIntentFlags
+        )
+
     internal fun getSuggestionPendingIntent(
         context: Context,
         autofillData: AutofillData,

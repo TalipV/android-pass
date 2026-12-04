@@ -35,7 +35,8 @@ object LoginMapper {
     fun mapLoginFields(
         encryptionContext: EncryptionContext,
         autofillItem: AutofillItem.Login,
-        cluster: NodeCluster.Login
+        cluster: NodeCluster.Login,
+        tavuFillNewPasswords: Boolean = false
     ): AutofillMappings {
         val mappings = mutableListOf<DatasetMapping>()
         when (cluster) {
@@ -69,7 +70,9 @@ object LoginMapper {
             PassLogger.w(TAG, "No mappings found for autofill")
         }
 
-        return AutofillMappings(mappings.tavuWithoutNewPasswords(cluster.fields()))
+        return AutofillMappings(
+            if (tavuFillNewPasswords) mappings else mappings.tavuWithoutNewPasswords(cluster.fields())
+        )
     }
 
     /**
@@ -85,7 +88,8 @@ object LoginMapper {
     fun mapSignUpFields(
         encryptionContext: EncryptionContext,
         autofillItem: AutofillItem.Login,
-        cluster: NodeCluster.SignUp
+        cluster: NodeCluster.SignUp,
+        tavuFillNewPasswords: Boolean = false
     ): AutofillMappings {
         val mappings = mutableListOf<DatasetMapping>()
 
@@ -111,7 +115,9 @@ object LoginMapper {
             )
         )
 
-        return AutofillMappings(mappings.tavuWithoutNewPasswords(cluster.fields()))
+        return AutofillMappings(
+            if (tavuFillNewPasswords) mappings else mappings.tavuWithoutNewPasswords(cluster.fields())
+        )
     }
 
     private fun mappingForPassword(

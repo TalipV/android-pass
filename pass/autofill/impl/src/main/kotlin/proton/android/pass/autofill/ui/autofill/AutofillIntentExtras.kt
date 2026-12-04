@@ -76,9 +76,19 @@ object AutofillIntentExtras {
 
     const val ARG_EXTRAS_BUNDLE = "arg_extras_bundle"
 
-    fun toExtras(data: AutofillData, autofillItem: Option<AutofillItem> = None): Bundle {
+    // TAVU: the user chose "Create new password"
+    private const val ARG_TAVU_NEW_PASSWORD = "arg_tavu_new_password"
+
+    fun tavuWantsNewPassword(contentBundle: Bundle): Boolean = contentBundle.getBoolean(ARG_TAVU_NEW_PASSWORD)
+
+    fun toExtras(
+        data: AutofillData,
+        autofillItem: Option<AutofillItem> = None,
+        tavuNewPassword: Boolean = false
+    ): Bundle {
         val extras = Bundle()
         val contentBundle = getContentBundle(data, autofillItem)
+        if (tavuNewPassword) contentBundle.putBoolean(ARG_TAVU_NEW_PASSWORD, true)
 
         extras.putBundle(ARG_EXTRAS_BUNDLE, contentBundle)
 

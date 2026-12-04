@@ -18,6 +18,7 @@
 
 package proton.android.pass.autofill.entities
 
+import proton.android.pass.autofill.entities.FieldType
 import androidx.compose.runtime.Immutable
 import proton.android.pass.autofill.api.suggestions.PackageNameUrlSuggestionAdapter
 import proton.android.pass.autofill.extensions.isBrowser
@@ -37,8 +38,16 @@ private const val TAG = "AutofillAppState"
 @Immutable
 internal data class AutofillAppState(
     internal val autofillData: AutofillData,
-    private val packageNameUrlSuggestionAdapter: PackageNameUrlSuggestionAdapter
+    private val packageNameUrlSuggestionAdapter: PackageNameUrlSuggestionAdapter,
+    // TAVU: generated password for "Create new password", null otherwise
+    internal val tavuNewPassword: String? = null
 ) {
+    /** TAVU: what the user typed into the email or username field of the page. */
+    internal val tavuTypedLogin: String?
+        get() = autofillData.assistInfo.cluster.fields()
+            .filter { it.type == FieldType.Email || it.type == FieldType.Username }
+            .firstNotNullOfOrNull { it.text?.trim()?.takeIf(String::isNotEmpty) }
+
     private val suggestionsTitle: String by lazy {
         when (autofillData.assistInfo.url) {
             None -> {

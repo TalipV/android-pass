@@ -164,6 +164,28 @@ class TavuFieldDetectionTest {
     }
 
     @Test
+    fun `fills a new password into it once it was created for this form`() {
+        val fields = listOf(
+            field(id = "email", type = "email", autocomplete = "email"),
+            field(id = "password", autocomplete = "new-password", password = true),
+            field(id = "password2", autocomplete = "new-password", password = true)
+        )
+        val mappings = ItemFieldMapper.mapFields(FakeEncryptionContext, LOGIN, cluster(fields), tavuFillNewPasswords = true)
+            .mappings
+        assertThat(fields.map { field -> mappings.find { it.autofillFieldId == field.id }?.contents })
+            .containsExactly("login1@example.com", "Test-Passwort-1!", "Test-Passwort-1!").inOrder()
+    }
+
+    @Test
+    fun `marks fields for a new password`() {
+        val fields = listOf(
+            field(id = "email", type = "email", autocomplete = "email"),
+            field(id = "password", autocomplete = "new-password", password = true)
+        )
+        assertThat(cluster(fields).fields().map { it.isNewPassword }).containsExactly(false, true).inOrder()
+    }
+
+    @Test
     fun `still fills a field for the current password`() {
         val fields = listOf(
             field(id = "email", type = "email", autocomplete = "username"),

@@ -35,7 +35,9 @@ object ItemFieldMapper {
     fun mapFields(
         encryptionContext: EncryptionContext,
         autofillItem: AutofillItem,
-        cluster: NodeCluster
+        cluster: NodeCluster,
+        // TAVU: true for a login just created with a new password
+        tavuFillNewPasswords: Boolean = false
     ): AutofillMappings {
         when (cluster) {
             NodeCluster.Empty -> {
@@ -47,11 +49,11 @@ object ItemFieldMapper {
             }
 
             is NodeCluster.Login -> if (autofillItem is AutofillItem.Login) {
-                return mapLoginFields(encryptionContext, autofillItem, cluster)
+                return mapLoginFields(encryptionContext, autofillItem, cluster, tavuFillNewPasswords)
             }
 
             is NodeCluster.SignUp -> if (autofillItem is AutofillItem.Login) {
-                return mapSignUpFields(encryptionContext, autofillItem, cluster)
+                return mapSignUpFields(encryptionContext, autofillItem, cluster, tavuFillNewPasswords)
             }
 
             is NodeCluster.Identity -> if (autofillItem is AutofillItem.Identity) {

@@ -92,6 +92,26 @@ Found with the TAVU autofill test page (talipv.github.io/autofill-test). All in
   expiry date "MM/YY" (upstream: empty).
 - `entities/AssistField.kt` (`isNewPassword`), `mappers/LoginMapper.kt`: a field marked as new password
   (autocomplete="new-password", registration) does not get the saved password if something else is
-  filled. Suggesting a new password inline is not built yet; "Open Proton Pass" can generate one.
+  filled. A new password is suggested instead (section 8).
 - `debug/DebugUtils.kt`: the autofill debug dumps (Profile > Autofill troubleshooting > Advanced
   diagnostics) are saved in the app's external folder, so `adb pull` can copy them for new tests.
+
+## 8. Autofill: "Create new password" (since 1.43.0.5)
+
+On forms with a field for a new password, the first suggestion is "Create new password"
+("Neues Passwort erstellen"). It opens upstream's "Create login" screen with a password from the
+user's generator settings, the website and what the user typed as email or username. Only after the
+login is saved are the page's fields filled, the new password included. So an account is never
+created with a password that is not stored. The password also goes into the password history at
+once, in case the login is not saved.
+
+- `AutofillServiceManager.kt`: the suggestion (inline and menu). `PendingIntentUtils.kt`,
+  `ui/autofill/AutofillActivity.kt`, `AutofillIntentExtras.kt`: the flag for it.
+- `ui/autofill/AutofillActivityViewModel.kt`: generates the password once per screen and adds it to the
+  history. `entities/AutofillAppState.kt`: `tavuNewPassword`, `tavuTypedLogin`.
+- `ui/autofill/AutofillAppContent.kt`, `AutofillActivityGraph.kt`: start at (or after unlocking go to)
+  "Create login"; closing it cancels the autofill.
+- `heuristics/ItemFieldMapper.kt`, `mappers/LoginMapper.kt`: `tavuFillNewPasswords` fills the new
+  password into the new-password fields.
+- `res/values*/strings_tavu.xml` (new) in the autofill module; `build.gradle.kts` of the autofill module:
+  dependency on the password generator.

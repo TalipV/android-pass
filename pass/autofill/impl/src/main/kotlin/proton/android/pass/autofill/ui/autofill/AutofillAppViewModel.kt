@@ -249,7 +249,8 @@ class AutofillAppViewModel @Inject constructor(
             ItemFieldMapper.mapFields(
                 encryptionContext = this@withEncryptionContext,
                 autofillItem = autofillItem,
-                cluster = autofillAppState.autofillData.assistInfo.cluster
+                cluster = autofillAppState.autofillData.assistInfo.cluster,
+                tavuFillNewPasswords = autofillAppState.tavuNewPassword != null // TAVU
             )
         }
     }

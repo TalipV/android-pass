@@ -157,6 +157,11 @@ internal fun NavGraphBuilder.autofillActivityGraph(
                     selectedAutofillItem != null ->
                         onEvent(AutofillEvent.AutofillSuggestionSelected(selectedAutofillItem))
 
+                    // TAVU: "Create new password" goes straight to creating the login
+                    autofillAppState.tavuNewPassword != null -> dismissBottomSheet {
+                        appNavigator.navigate(CreateLoginNavItem, CreateLoginNavItem.createNavRoute())
+                    }
+
                     else -> dismissBottomSheet { appNavigator.navigate(SelectItem) }
                 }
 
@@ -242,6 +247,10 @@ internal fun NavGraphBuilder.autofillActivityGraph(
             },
             url = autofillAppState.autofillData.assistInfo.url.value(),
             aliasItemFormState = null,
+            // TAVU: "Create new password" with what the page has already
+            password = autofillAppState.tavuNewPassword,
+            email = autofillAppState.tavuNewPassword?.let { autofillAppState.tavuTypedLogin?.takeIf { '@' in it } },
+            username = autofillAppState.tavuNewPassword?.let { autofillAppState.tavuTypedLogin?.takeIf { '@' !in it } },
 
             // Only pass PackageInfoUi if the packageName is not a verified browser
             packageInfoUi = autofillAppState.autofillData.packageInfo
@@ -251,7 +260,12 @@ internal fun NavGraphBuilder.autofillActivityGraph(
         canUseAttachments = false,
         onNavigate = {
             when (it) {
-                BaseLoginNavigation.CloseScreen -> appNavigator.navigateBack()
+                // TAVU: "Create new password" has no screen to go back to
+                BaseLoginNavigation.CloseScreen -> if (autofillAppState.tavuNewPassword != null) {
+                    onNavigate(AutofillNavigation.Cancel)
+                } else {
+                    appNavigator.navigateBack()
+                }
                 BaseLoginNavigation.DismissBottomsheet -> dismissBottomSheet {}
 
                 is BaseLoginNavigation.CreateAlias -> appNavigator.navigate(

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TAVU: own strings of the autofill module -->
+<resources>
+    <string name="tavu_autofill_new_password">Create new password</string>
+</resources>
