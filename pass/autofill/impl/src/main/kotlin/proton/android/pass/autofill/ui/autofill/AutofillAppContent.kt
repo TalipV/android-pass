@@ -162,6 +162,7 @@ internal fun AutofillAppContent(
                             )
                         }
                         is AutofillEvent.ItemCopied -> viewModel.onItemCopied(it.kind)
+                        AutofillEvent.TavuNewPasswordAbandoned -> viewModel.tavuKeepInHistory(autofillAppState)
                         AutofillEvent.SelectItemScreenShown -> {
                             viewModel.onSelectItemScreenShown(
                                 state = autofillAppState

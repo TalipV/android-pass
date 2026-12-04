@@ -18,6 +18,7 @@
 
 package proton.android.pass.autofill.ui.autofill
 
+import proton.android.pass.data.fakes.usecases.passwordHistoryEntry.FakeAddOnePasswordHistoryEntryToUser
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.Clock
@@ -93,6 +94,7 @@ class AutofillAppViewModelTest {
             inAppReviewTriggerMetrics = FakeInAppReviewTriggerMetrics(),
             getItemById = getItemById,
             hasActiveAccount = FakeHasActiveAccount(),
+            addOnePasswordHistoryEntryToUser = FakeAddOnePasswordHistoryEntryToUser(),
             internalSettingsRepository = internalSettingsRepository,
             clock = Clock.System
         )

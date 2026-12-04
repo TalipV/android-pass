@@ -46,7 +46,8 @@ internal data class AutofillAppState(
     internal val tavuTypedLogin: String?
         get() = autofillData.assistInfo.cluster.fields()
             .filter { it.type == FieldType.Email || it.type == FieldType.Username }
-            .firstNotNullOfOrNull { it.text?.trim()?.takeIf(String::isNotEmpty) }
+            // upstream stores a missing text as "null"
+            .firstNotNullOfOrNull { field -> field.text?.trim()?.takeIf { it.isNotEmpty() && it != "null" } }
 
     private val suggestionsTitle: String by lazy {
         when (autofillData.assistInfo.url) {

@@ -18,6 +18,10 @@
 
 package proton.android.pass.autofill.ui.autofill
 
+import proton.android.pass.domain.PasswordHistoryEntryId
+import proton.android.pass.domain.PasswordHistoryEntry
+import proton.android.pass.data.api.usecases.passwordHistoryEntry.AddOnePasswordHistoryEntryToUser
+import kotlinx.coroutines.CancellationException
 import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -96,7 +100,8 @@ class AutofillAppViewModel @Inject constructor(
     private val getItemById: GetItemById,
     private val hasActiveAccount: HasActiveAccount,
     private val internalSettingsRepository: InternalSettingsRepository,
-    private val clock: Clock
+    private val clock: Clock,
+    private val addOnePasswordHistoryEntryToUser: AddOnePasswordHistoryEntryToUser // TAVU
 ) : ViewModel() {
 
     private var hadSelectedAutofillItem: Option<Boolean> = None
@@ -232,6 +237,30 @@ class AutofillAppViewModel @Inject constructor(
         viewModelScope.launch {
             if (isInlineSuggestionSession) {
                 _eventFlow.update { AutofillAppEvent.Cancel }
+            }
+        }
+    }
+
+    /**
+     * TAVU: "Create new password" was left without saving; the generated password goes into the
+     * history, as the page may already have it (e.g. typed by hand).
+     */
+    internal fun tavuKeepInHistory(state: AutofillAppState) {
+        val password = state.tavuNewPassword ?: return
+        viewModelScope.launch {
+            try {
+                val encrypted = encryptionContextProvider.withEncryptionContextSuspendable { encrypt(password) }
+                addOnePasswordHistoryEntryToUser(
+                    PasswordHistoryEntry(
+                        encrypted = encrypted,
+                        createdTime = clock.now().epochSeconds,
+                        passwordHistoryEntryId = PasswordHistoryEntryId(id = 0) // auto-generated
+                    )
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                PassLogger.w(TAG, "TAVU: could not add the new password to the history")
             }
         }
     }

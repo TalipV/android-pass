@@ -19,10 +19,7 @@
 package proton.android.pass.autofill.ui.autofill
 
 import proton.android.pass.commonrust.fakes.FakePasswordGenerator
-import proton.android.pass.crypto.fakes.context.FakeEncryptionContextProvider
-import proton.android.pass.data.fakes.usecases.passwordHistoryEntry.FakeAddOnePasswordHistoryEntryToUser
 import proton.android.pass.data.fakes.usecases.passwords.FakeObservePasswordConfig
-import proton.android.pass.test.FixedClock
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
@@ -103,9 +100,6 @@ class AutofillActivityViewModelTest {
         observeUpgradeInfo = upgradeInfo,
         settingsRepository = settings,
         observePasswordConfig = FakeObservePasswordConfig(),
-        passwordGenerator = FakePasswordGenerator(),
-        addOnePasswordHistoryEntryToUser = FakeAddOnePasswordHistoryEntryToUser(),
-        encryptionContextProvider = FakeEncryptionContextProvider(),
-        clock = FixedClock()
+        passwordGenerator = FakePasswordGenerator()
     )
 }

@@ -18,6 +18,7 @@
 
 package proton.android.pass.autofill.ui.autofill
 
+import proton.android.pass.data.fakes.usecases.passwordHistoryEntry.FakeAddOnePasswordHistoryEntryToUser
 import androidx.lifecycle.viewModelScope
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
@@ -85,6 +86,7 @@ class AutofillAppViewModelTotpCopyTest {
                 inAppReviewTriggerMetrics = FakeInAppReviewTriggerMetrics(),
                 getItemById = FakeGetItemById(),
                 hasActiveAccount = FakeHasActiveAccount(),
+                addOnePasswordHistoryEntryToUser = FakeAddOnePasswordHistoryEntryToUser(),
                 internalSettingsRepository = FakeInternalSettingsRepository(),
                 clock = Clock.System
             )

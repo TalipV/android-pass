@@ -18,6 +18,7 @@
 
 package proton.android.pass.autofill
 
+import proton.android.pass.autofill.entities.FieldType
 import android.service.autofill.InlinePresentation
 import android.content.Context
 import android.graphics.BlendMode
@@ -148,7 +149,7 @@ class AutofillServiceManager @Inject constructor(
 
                 add(openApp(getPresentationSpec(itemSuggestions.lastIndex + 1 + offset)))
                 add(pinnedIcon(getPresentationSpec(itemSuggestions.lastIndex + 2 + offset)))
-            }
+            }.let { if (tavuWantsNewPassword(autofillData)) it.take(request.maxSuggestionCount) else it }
         }
     }
 
@@ -291,7 +292,9 @@ class AutofillServiceManager @Inject constructor(
     /** TAVU: a login or sign-up form with a field for a new password (autocomplete="new-password"). */
     private fun tavuWantsNewPassword(autofillData: AutofillData): Boolean =
         when (val cluster = autofillData.assistInfo.cluster) {
-            is NodeCluster.Login, is NodeCluster.SignUp -> cluster.fields().any { it.isNewPassword }
+            // not on change-password forms (a current password next to it): there the login exists already
+            is NodeCluster.Login, is NodeCluster.SignUp -> cluster.fields().any { it.isNewPassword } &&
+                cluster.fields().none { it.type == FieldType.Password && !it.isNewPassword }
             else -> false
         }
 

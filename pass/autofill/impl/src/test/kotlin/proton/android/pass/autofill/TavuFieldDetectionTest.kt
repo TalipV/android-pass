@@ -155,12 +155,76 @@ class TavuFieldDetectionTest {
     }
 
     @Test
-    fun `does not put the saved password into a field for a new password`() {
+    fun `does not put the saved password into the fields of a sign-up form`() {
         val fields = listOf(
             field(id = "email", type = "email", autocomplete = "email", label = "E-Mail"),
-            field(id = "password", autocomplete = "new-password", label = "Passwort", password = true)
+            field(id = "password", autocomplete = "new-password", label = "Passwort", password = true),
+            field(id = "password2", autocomplete = "new-password", label = "Passwort wiederholen", password = true)
         )
-        assertThat(fill(LOGIN, fields)).containsExactly("login1@example.com", null).inOrder()
+        assertThat(fill(LOGIN, fields)).containsExactly("login1@example.com", null, null).inOrder()
+    }
+
+    @Test
+    fun `fills a login form whose password field is marked as new, as upstream`() {
+        val fields = listOf(
+            field(id = "user", label = "Username"),
+            field(id = "password", autocomplete = "new-password", password = true)
+        )
+        assertThat(fill(LOGIN, fields)).containsExactly("login1@example.com", "Test-Passwort-1!").inOrder()
+    }
+
+    @Test
+    fun `a field named newPassword is not taken for a new password by its name alone`() {
+        val fields = listOf(
+            field(id = "email", type = "email"),
+            field(id = "newPassword", name = "newPassword", password = true)
+        )
+        assertThat(cluster(fields).fields().map { it.isNewPassword }).containsExactly(false, false).inOrder()
+    }
+
+    @Test
+    fun `keeps fields that offer a choice or combine two parts`() {
+        // field, expected value for identity A or the login
+        listOf(
+            field(id = "email_or_phone", label = "Email or phone") to "login1@example.com",
+            field(id = "x1", label = "E-Mail-Adresse oder Telefonnummer") to "login1@example.com"
+        ).forEach { (first, expected) ->
+            val fields = listOf(first, field(id = "pw", password = true))
+            assertThat(fill(LOGIN, fields)).containsExactly(expected, "Test-Passwort-1!").inOrder()
+        }
+        listOf(
+            field(id = "x2", label = "Vor- und Nachname") to "Anton Beispiel",
+            field(id = "x3", label = "Vorname und Nachname") to "Anton Beispiel",
+            field(id = "firstname_phonetic", label = "First name (phonetic)") to "Anton",
+            field(id = "x4", label = "Straße, Hausnr.") to "Musterweg 12",
+            field(id = "strasse_hausnr", label = "Straße / Hausnummer") to "Musterweg 12",
+            field(id = "street_house_number", label = "Street and house number") to "Musterweg 12"
+        ).forEach { (first, expected) ->
+            val fields = listOf(first, field(id = "zip", label = "PLZ"))
+            assertThat(fill(IDENTITY_A, fields)).containsExactly(expected, "12345").inOrder()
+        }
+    }
+
+    @Test
+    fun `leaves a field for postal code and city together empty`() {
+        val fields = listOf(
+            field(id = "vorname", label = "Vorname"),
+            field(id = "nachname", label = "Nachname"),
+            field(id = "plz_ort", label = "PLZ / Ort")
+        )
+        assertThat(fill(IDENTITY_A, fields)).containsExactly("Anton", "Beispiel", null).inOrder()
+    }
+
+    @Test
+    fun `splits names with particles and keeps a P O box together`() {
+        val name = proton.android.pass.autofill.heuristics.mappers.IdentityMapper
+        assertThat(name.tavuSplitName("Ludwig van Beethoven")).isEqualTo("Ludwig" to "van Beethoven")
+        assertThat(name.tavuSplitName("Maria de la Cruz")).isEqualTo("Maria" to "de la Cruz")
+        assertThat(name.tavuSplitName("Anna Maria Schmidt")).isEqualTo("Anna Maria" to "Schmidt")
+        assertThat(name.tavuSplitName("Cher")).isNull()
+        assertThat(name.tavuSplitStreet("12 Main Street, Apt 4")).isEqualTo("Main Street, Apt 4" to "12")
+        assertThat(name.tavuSplitStreet("PO Box 123")).isNull()
+        assertThat(name.tavuSplitStreet("Postfach 12")).isNull()
     }
 
     @Test

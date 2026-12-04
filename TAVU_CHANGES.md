@@ -78,40 +78,52 @@ Upstream looks for words, so it took the standard autocomplete values `address-l
 Found with the TAVU autofill test page (talipv.github.io/autofill-test). All in
 `pass/autofill/impl/.../heuristics/` unless noted; test: `TavuFieldDetectionTest.kt` (new).
 
-- `FieldKeywords.kt`: German keywords (Vorname, Nachname, Straße, PLZ, Ort, Telefon, Firma,
-  Benutzername, ...). Short words ("ort", "land") count only as the whole value, as "ort" is also in
-  "passwort". New field type for house numbers. Matching: a value that is exactly a keyword wins;
-  within the matched value the keyword that ends last wins, so "signupEmailFullName" is a full name
-  (upstream: email). Otherwise upstream's order.
+- `FieldKeywords.kt`: German keywords (Vorname, Nachname, "Vor- und Nachname", Straße, PLZ, Ort,
+  Telefon, Firma, Benutzername, ...). Short words ("ort", "land") count only as the whole value, as
+  "ort" is also in "passwort". New field type for house numbers; a field for street and number
+  together ("Straße, Hausnr.") stays a street. "PLZ / Ort" in one field is not filled (upstream: not
+  filled either), "Geburtsstadt" and "Stadtteil" are no city. Matching as upstream (first type in
+  list order), except that an email match inside a longer name goes to the type whose keyword
+  follows it: "signupEmailFullName" is a full name (upstream: email), "emailOrPhone" stays an email.
 - `entities/FieldType.kt`: `HouseNumber`. `NodeClusterer.kt`: identity cluster with `houseNumber`.
 - `mappers/IdentityMapper.kt`: with a separate house number field, "Musterweg 12" is split into
   street and number (also "12 Main Street", "Am Markt 3-5", "Hauptstr. 5a"); without one, as upstream.
+  A number at the start is the house number ("12 Main Street, Apt 4"); a P.O. box is not split.
   An identity with only a full name fills first and last name from it if the form asks for both
-  (upstream: full name in the first name field, last name empty).
+  (upstream: full name in the first name field, last name empty); "van", "de la" etc. belong to the
+  last name.
 - `NodeExtractor.kt`: autocomplete "cc-exp" and the Android hint "creditCardExpirationDate" are the
   expiry date "MM/YY" (upstream: empty).
-- `entities/AssistField.kt` (`isNewPassword`), `mappers/LoginMapper.kt`: a field marked as new password
-  (autocomplete="new-password", registration) does not get the saved password if something else is
-  filled. A new password is suggested instead (section 8).
-- `debug/DebugUtils.kt`: the autofill debug dumps (Profile > Autofill troubleshooting > Advanced
-  diagnostics) are saved in the app's external folder, so `adb pull` can copy them for new tests.
+- `entities/AssistField.kt` (`isNewPassword`, from autocomplete="new-password" or the Android hint
+  only), `mappers/LoginMapper.kt`: on a sign-up form (two password fields) a field for a new password
+  does not get the saved password if something else is filled. Login forms are filled as upstream,
+  as some sites mark their login password field as new to stop browsers. A new password is offered in
+  both cases (section 8).
 
 ## 8. Autofill: "Create new password" (since 1.43.0.5)
 
-On forms with a field for a new password, the first suggestion is "Create new password"
-("Neues Passwort erstellen"). It opens upstream's "Create login" screen with a password from the
+On forms with a field for a new password (not on change-password forms, which have the current
+password too), the first suggestion is "Create new password" ("Neues Passwort erstellen"). It opens upstream's "Create login" screen with a password from the
 user's generator settings, the website and what the user typed as email or username. Only after the
 login is saved are the page's fields filled, the new password included. So an account is never
-created with a password that is not stored. The password also goes into the password history at
-once, in case the login is not saved.
+created with a password that is not stored. If "Create login" is closed without saving, the password
+goes into the password history. If the password cannot be generated, the usual item list opens.
 
 - `AutofillServiceManager.kt`: the suggestion (inline and menu). `PendingIntentUtils.kt`,
   `ui/autofill/AutofillActivity.kt`, `AutofillIntentExtras.kt`: the flag for it.
-- `ui/autofill/AutofillActivityViewModel.kt`: generates the password once per screen and adds it to the
-  history. `entities/AutofillAppState.kt`: `tavuNewPassword`, `tavuTypedLogin`.
+- `ui/autofill/AutofillActivityViewModel.kt`: generates the password once per screen.
+  `AutofillAppViewModel.kt`: `tavuKeepInHistory`. `entities/AutofillAppState.kt`: `tavuNewPassword`,
+  `tavuTypedLogin`.
 - `ui/autofill/AutofillAppContent.kt`, `AutofillActivityGraph.kt`: start at (or after unlocking go to)
-  "Create login"; closing it cancels the autofill.
+  "Create login"; closing it cancels the autofill (its sub-screens just close).
+- Known: replacing the generated password by hand and then scanning a TOTP code puts the generated one
+  back (upstream's form does that with all its start values).
 - `heuristics/ItemFieldMapper.kt`, `mappers/LoginMapper.kt`: `tavuFillNewPasswords` fills the new
   password into the new-password fields.
 - `res/values*/strings_tavu.xml` (new) in the autofill module; `build.gradle.kts` of the autofill module:
   dependency on the password generator.
+
+Sections 7 and 8 as described since 1.43.0.6, after a review of 1.43.0.4/5 found: login forms with a
+password field marked as new got no password; "the keyword that ends last" retyped combined fields
+("Email or phone", "Vor- und Nachname", "Straße, Hausnr."); sub-screens of "Create login" cancelled the
+whole flow; the debug dumps were moved to external storage (back in the private cache now).

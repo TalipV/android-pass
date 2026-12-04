@@ -316,9 +316,11 @@ class NodeExtractor(private val requestFlags: List<RequestFlags> = emptyList()) 
     private fun tavuAutocompleteValues(node: AutofillNode): List<String> =
         node.htmlAttributes.map { it.second } + node.autofillHints + node.hintKeywordList.map { it.toString() }
 
-    /** TAVU: autocomplete="new-password" or the Android hint for it. */
-    private fun tavuIsNewPassword(node: AutofillNode): Boolean = tavuAutocompleteValues(node)
-        .any { TAVU_NEW_PASSWORD_REGEX.containsMatchIn(it) }
+    /** TAVU: autocomplete="new-password" or the Android hint for it; not a name like "newPassword". */
+    private fun tavuIsNewPassword(node: AutofillNode): Boolean =
+        node.autofillHints.any { it.equals("newPassword", ignoreCase = true) || TAVU_NEW_PASSWORD_REGEX.containsMatchIn(it) } ||
+            (node.htmlAttributes.filter { it.first == "autocomplete" }.map { it.second } + node.hintKeywordList.map { it.toString() })
+                .any { TAVU_NEW_PASSWORD_REGEX.containsMatchIn(it) }
 
     private fun debugNode(
         node: AutofillNode,
@@ -827,7 +829,7 @@ class NodeExtractor(private val requestFlags: List<RequestFlags> = emptyList()) 
         private val TAVU_ADDRESS_LEVEL_REGEX = Regex("(?:^|\\s)address-level([1-4])\\s*$", RegexOption.IGNORE_CASE)
         private const val TAVU_CITY_LEVEL = 2
         private val TAVU_CC_EXP_REGEX = Regex("(?:^|\\s)cc-exp\\s*$", RegexOption.IGNORE_CASE)
-        private val TAVU_NEW_PASSWORD_REGEX = Regex("(?:^|\\s)new-?password\\s*$", RegexOption.IGNORE_CASE)
+        private val TAVU_NEW_PASSWORD_REGEX = Regex("(?:^|\\s)new-password\\s*$", RegexOption.IGNORE_CASE)
     }
 }
 

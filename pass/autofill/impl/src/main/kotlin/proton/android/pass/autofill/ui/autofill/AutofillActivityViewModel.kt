@@ -18,14 +18,11 @@
 
 package proton.android.pass.autofill.ui.autofill
 
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import proton.android.pass.domain.PasswordHistoryEntryId
-import proton.android.pass.domain.PasswordHistoryEntry
 import proton.android.pass.data.api.usecases.passwords.ObservePasswordConfig
-import proton.android.pass.data.api.usecases.passwordHistoryEntry.AddOnePasswordHistoryEntryToUser
-import proton.android.pass.crypto.api.context.EncryptionContextProvider
 import proton.android.pass.commonrust.api.passwords.PasswordGenerator
-import kotlinx.datetime.Clock
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
@@ -84,10 +81,7 @@ class AutofillActivityViewModel @Inject constructor(
     private val settingsRepository: InternalSettingsRepository,
     // TAVU: "Create new password"
     private val observePasswordConfig: ObservePasswordConfig,
-    private val passwordGenerator: PasswordGenerator,
-    private val addOnePasswordHistoryEntryToUser: AddOnePasswordHistoryEntryToUser,
-    private val encryptionContextProvider: EncryptionContextProvider,
-    private val clock: Clock
+    private val passwordGenerator: PasswordGenerator
 ) : ViewModel() {
 
     private val closeScreenFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
@@ -151,18 +145,18 @@ class AutofillActivityViewModel @Inject constructor(
     }
 
     /**
-     * TAVU: generated once per screen (Lazily, so a short trip to the background keeps it) and kept
-     * in the password history at once, so it is not lost if the login is not saved.
+     * TAVU: generated once per screen (Lazily, so a short trip to the background keeps it). If that
+     * fails, the screen opens as usual (item list) instead.
      */
     private val tavuNewPasswordFlow: StateFlow<TavuNewPassword> = savedStateHandle
         .getStateFlow<Bundle?>(ARG_EXTRAS_BUNDLE, null)
-        .map { bundle -> bundle?.let(AutofillIntentExtras::tavuWantsNewPassword) }
+        .map { bundle -> bundle?.let { runCatching { AutofillIntentExtras.tavuWantsNewPassword(it) }.getOrDefault(false) } }
         .distinctUntilChanged()
         .mapLatest { wanted ->
             when (wanted) {
                 null -> TavuNewPassword.Pending
                 false -> TavuNewPassword.NotWanted
-                true -> TavuNewPassword.Ready(tavuGeneratePassword())
+                true -> tavuGeneratePassword()?.let(TavuNewPassword::Ready) ?: TavuNewPassword.NotWanted
             }
         }
         .stateIn(viewModelScope, SharingStarted.Lazily, TavuNewPassword.Pending)
@@ -186,19 +180,15 @@ class AutofillActivityViewModel @Inject constructor(
             initialValue = UninitialisedAutofillUiState
         )
 
-    private suspend fun tavuGeneratePassword(): String {
-        val password = passwordGenerator.generatePassword(observePasswordConfig().first())
-        runCatching {
-            val encrypted = encryptionContextProvider.withEncryptionContextSuspendable { encrypt(password) }
-            addOnePasswordHistoryEntryToUser(
-                PasswordHistoryEntry(
-                    encrypted = encrypted,
-                    createdTime = clock.now().epochSeconds,
-                    passwordHistoryEntryId = PasswordHistoryEntryId(id = 0) // auto-generated
-                )
-            )
-        }.onFailure { PassLogger.w(TAG, "TAVU: could not add the new password to the history") }
-        return password
+    private suspend fun tavuGeneratePassword(): String? = try {
+        withTimeoutOrNull(TAVU_GENERATE_TIMEOUT_MS) {
+            passwordGenerator.generatePassword(observePasswordConfig().first())
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        PassLogger.w(TAG, "TAVU: could not generate a new password")
+        null
     }
 
     private sealed interface TavuNewPassword {
@@ -232,5 +222,6 @@ class AutofillActivityViewModel @Inject constructor(
 
     companion object {
         private const val TAG = "AutofillActivityViewModel"
+        private const val TAVU_GENERATE_TIMEOUT_MS = 5_000L
     }
 }

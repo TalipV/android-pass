@@ -32,26 +32,26 @@ internal data class FieldKeywords(
     val allowedKeywords: Set<String>,
     val deniedKeywords: Set<String>,
     // TAVU: short words that only count as the whole value ("ort" is in "passwort" too)
-    val exactKeywords: Set<String> = emptySet()
+    val exactKeywords: Set<String> = emptySet(),
+    // TAVU: values that look like this type but are not, e.g. "Straße, Hausnr." for a house number
+    val tavuRejects: (String) -> Boolean = { false }
 )
 
 /**
  * TAVU: as upstream, the first field type in list order that matches a value wins, with two
- * exceptions: a value that is exactly a keyword (e.g. name="fullname") wins over everything, and
- * within the matched value a keyword that ends later wins ("signupemailfullname" is a full name, not
- * an email).
+ * exceptions: a value that is exactly one of the short [FieldKeywords.exactKeywords] counts, and an
+ * email match inside a longer name ("signupemailfullname", "signupemailzipcode") goes to the type whose
+ * keyword ends later, unless the value offers a choice ("emailorphone").
  */
 internal fun Set<FieldKeywords>.match(vararg fields: String): Pair<FieldType, String> {
-    for ((fieldType, allowed, denied, exact) in this) {
-        val value = fields.firstOrNull { (it in allowed || it in exact) && !denied.any { d -> it.contains(d) } }
-        if (value != null) return fieldType to value
-    }
-    for ((fieldType, allowed, denied, _) in this) {
+    for (keywords in this) {
+        val (fieldType, allowed, denied, exact) = keywords
         for (value in fields) {
-            for (keyword in allowed) {
-                if (value.contains(keyword) && !denied.any { value.contains(it) }) {
-                    return (tavuLaterMatch(value) ?: fieldType) to value
-                }
+            if (denied.any { value.contains(it) } || keywords.tavuRejects(value)) continue
+            if (value in exact) return fieldType to value
+            if (allowed.any { value.contains(it) }) {
+                val later = if (fieldType == FieldType.Email) tavuLaterMatch(value) else null
+                return (later ?: fieldType) to value
             }
         }
     }
@@ -59,16 +59,30 @@ internal fun Set<FieldKeywords>.match(vararg fields: String): Pair<FieldType, St
     return FieldType.Unknown to ""
 }
 
-/** TAVU: the field type whose keyword ends last in [value]; the first one in list order on a tie. */
-private fun Set<FieldKeywords>.tavuLaterMatch(value: String): FieldType? = this
-    .filter { keywords -> !keywords.deniedKeywords.any { value.contains(it) } }
-    .mapNotNull { keywords ->
-        keywords.allowedKeywords.filter { value.contains(it) }
-            .maxOfOrNull { value.lastIndexOf(it) + it.length }
-            ?.let { end -> keywords.fieldType to end }
-    }
-    .maxByOrNull { it.second }
-    ?.first
+private val TAVU_CHOICE_WORDS = listOf("or", "oder", "ou", "o")
+
+/** TAVU: the type whose keyword ends after the email keyword in [value], if the value is no choice. */
+private fun Set<FieldKeywords>.tavuLaterMatch(value: String): FieldType? {
+    val emailEnd = value.lastIndexOf("email").takeIf { it >= 0 }?.plus("email".length) ?: return null
+    if (TAVU_CHOICE_WORDS.any { value.startsWith(it, emailEnd) }) return null
+    return this
+        .filter { it.fieldType != FieldType.Email }
+        .filter { keywords -> !keywords.deniedKeywords.any { value.contains(it) } && !keywords.tavuRejects(value) }
+        .mapNotNull { keywords ->
+            keywords.allowedKeywords
+                .filter { value.indexOf(it, emailEnd) >= 0 }
+                .maxOfOrNull { value.lastIndexOf(it) + it.length }
+                ?.let { end -> keywords.fieldType to end }
+        }
+        .maxByOrNull { it.second }
+        ?.first
+}
+
+/** TAVU: one field for street and number ("Straße, Hausnr.", "street_house_number") is the street. */
+private fun tavuIsStreetWithNumber(value: String): Boolean {
+    val rest = ALLOWED_HOUSE_NUMBER_KEYWORDS.fold(value) { acc, keyword -> acc.replace(keyword, "") }
+    return listOf("strasse", "straße", "street", "adress", "address", "calle", "rue").any { rest.contains(it) }
+}
 
 enum class Language {
     English,
@@ -138,8 +152,9 @@ private val ALLOWED_HOUSE_NUMBER_KEYWORDS = setOf(
     "housenumber", "houseno", "streetnumber", "streetno", "streetnr", "hausnummer", "hausnr"
 )
 
-// TAVU: one field for both, e.g. "Straße und Hausnummer"
-private val DENIED_HOUSE_NUMBER_KEYWORDS = setOf("strasseund", "straßeund", "streetand", "streetaddress", "addressline")
+
+// TAVU: one field for the whole name ("Vor- und Nachname") is a full name
+private val TAVU_DENIED_PART_NAME_KEYWORDS = setOf("vorund", "vornameund", "undnachname")
 
 // TAVU: words too short to look for inside other words
 private val TAVU_EXACT_CITY_KEYWORDS = setOf("ort")
@@ -201,7 +216,8 @@ internal val fieldKeywordsList = setOf(
     ),
     kw(
         fieldType = FieldType.FirstName,
-        allowedKeywords = ALLOWED_FIRST_NAME_KEYWORDS.flattenedValues()
+        allowedKeywords = ALLOWED_FIRST_NAME_KEYWORDS.flattenedValues(),
+        deniedKeywords = TAVU_DENIED_PART_NAME_KEYWORDS
     ),
     kw(
         fieldType = FieldType.MiddleName,
@@ -209,7 +225,8 @@ internal val fieldKeywordsList = setOf(
     ),
     kw(
         fieldType = FieldType.LastName,
-        allowedKeywords = ALLOWED_LAST_NAME_KEYWORDS.flattenedValues()
+        allowedKeywords = ALLOWED_LAST_NAME_KEYWORDS.flattenedValues(),
+        deniedKeywords = TAVU_DENIED_PART_NAME_KEYWORDS
     ),
     kw(
         fieldType = FieldType.FullName,
@@ -219,7 +236,11 @@ internal val fieldKeywordsList = setOf(
             "holdername",
             "ccname",
             "namefull",
-            "fullname"
+            "fullname",
+            "vorundnachname", // TAVU
+            "vornameundnachname", // TAVU
+            "vollername", // TAVU
+            "vollständigername" // TAVU
         )
     ),
 
@@ -258,18 +279,20 @@ internal val fieldKeywordsList = setOf(
     kw(
         fieldType = FieldType.City,
         allowedKeywords = ALLOWED_CITY_KEYWORDS.values.flatten().toSet(),
-        deniedKeywords = ALLOWED_PHONE_KEYWORDS.flattenedValues() + DENIED_CITY_KEYWORDS.flattenedValues(),
+        deniedKeywords = ALLOWED_PHONE_KEYWORDS.flattenedValues() + DENIED_CITY_KEYWORDS.flattenedValues() +
+            setOf("geburt", "stadtteil", "ortsteil"), // TAVU: birthplace, district
         exactKeywords = TAVU_EXACT_CITY_KEYWORDS
     ),
     kw(
         fieldType = FieldType.PostalCode,
         allowedKeywords = ALLOWED_POSTAL_CODE_KEYWORDS.flattenedValues(),
-        deniedKeywords = setOf("address", "direccion", "adresse")
+        // TAVU: one field for postal code and city ("PLZ / Ort") is left empty rather than half filled
+        deniedKeywords = setOf("address", "direccion", "adresse", "plzort", "plzundort", "plzstadt", "zipcity")
     ),
     kw( // TAVU
         fieldType = FieldType.HouseNumber,
         allowedKeywords = ALLOWED_HOUSE_NUMBER_KEYWORDS,
-        deniedKeywords = DENIED_HOUSE_NUMBER_KEYWORDS
+        tavuRejects = ::tavuIsStreetWithNumber
     ),
     kw(
         fieldType = FieldType.Address,
@@ -301,5 +324,6 @@ private fun kw(
     fieldType: FieldType,
     allowedKeywords: Set<String>,
     deniedKeywords: Set<String> = emptySet(),
-    exactKeywords: Set<String> = emptySet()
-) = FieldKeywords(fieldType, allowedKeywords, deniedKeywords + DEFAULT_DENIED_KEYWORDS, exactKeywords)
+    exactKeywords: Set<String> = emptySet(),
+    tavuRejects: (String) -> Boolean = { false }
+) = FieldKeywords(fieldType, allowedKeywords, deniedKeywords + DEFAULT_DENIED_KEYWORDS, exactKeywords, tavuRejects)

@@ -70,14 +70,14 @@ object LoginMapper {
             PassLogger.w(TAG, "No mappings found for autofill")
         }
 
-        return AutofillMappings(
-            if (tavuFillNewPasswords) mappings else mappings.tavuWithoutNewPasswords(cluster.fields())
-        )
+        // TAVU: a login form keeps upstream's behaviour, even if its password field is marked as new
+        // (some sites do that to stop browsers from filling it); "Create new password" is offered too
+        return AutofillMappings(mappings)
     }
 
     /**
-     * TAVU: a field for a new password (registration) does not get the saved password, as long as
-     * something else is filled; the user creates a new one, e.g. with "Open Proton Pass".
+     * TAVU: on a sign-up form (two password fields) a field for a new password does not get the saved
+     * password, as long as something else is filled; "Create new password" offers a new one.
      */
     private fun List<DatasetMapping>.tavuWithoutNewPasswords(fields: List<AssistField>): List<DatasetMapping> {
         val newPasswordIds = fields.filter { it.isNewPassword }.map { it.id }.toSet()

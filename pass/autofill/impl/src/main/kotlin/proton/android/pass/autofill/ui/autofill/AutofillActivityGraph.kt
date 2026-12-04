@@ -126,6 +126,9 @@ sealed interface AutofillEvent {
 
     @JvmInline
     value class ItemCopied(val kind: ItemOptionsCopyKind) : AutofillEvent
+
+    // TAVU: "Create login" of "Create new password" was closed without saving
+    data object TavuNewPasswordAbandoned : AutofillEvent
 }
 
 @Suppress("LongParameterList", "LongMethod", "ComplexMethod", "ThrowsCount")
@@ -260,8 +263,12 @@ internal fun NavGraphBuilder.autofillActivityGraph(
         canUseAttachments = false,
         onNavigate = {
             when (it) {
-                // TAVU: "Create new password" has no screen to go back to
-                BaseLoginNavigation.CloseScreen -> if (autofillAppState.tavuNewPassword != null) {
+                // TAVU: "Create new password" has no screen to go back to; sub-screens just close
+                BaseLoginNavigation.CloseScreen -> if (
+                    autofillAppState.tavuNewPassword != null &&
+                    appNavigator.navController.currentDestination?.route?.startsWith(CreateLoginNavItem.baseRoute) == true
+                ) {
+                    onEvent(AutofillEvent.TavuNewPasswordAbandoned)
                     onNavigate(AutofillNavigation.Cancel)
                 } else {
                     appNavigator.navigateBack()
