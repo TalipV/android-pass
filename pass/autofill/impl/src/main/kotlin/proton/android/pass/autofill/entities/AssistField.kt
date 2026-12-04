@@ -34,7 +34,9 @@ data class AssistField(
     val isFocused: Boolean,
     val nodePath: List<AutofillFieldId>,
     val url: String?,
-    val listOptions: List<String> = emptyList()
+    val listOptions: List<String> = emptyList(),
+    // TAVU: the page asks for a new password (autocomplete="new-password")
+    val isNewPassword: Boolean = false
 ) : IdentifiableNode, Parcelable {
     @IgnoredOnParcel
     override val nodeId = id

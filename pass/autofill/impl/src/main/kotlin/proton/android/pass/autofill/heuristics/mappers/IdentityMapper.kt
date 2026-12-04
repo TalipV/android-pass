@@ -33,13 +33,23 @@ object IdentityMapper {
     fun mapIdentityFields(autofillItem: AutofillItem.Identity, cluster: NodeCluster.Identity): AutofillMappings {
         val mappings = mutableListOf<DatasetMapping>()
         mappings.addMapping(cluster.fullName, autofillItem.fullName)
+        // TAVU: without first and last name, both come from the full name if the form asks for both
+        val splitName = autofillItem.fullName?.trim()?.split(Regex("\\s+"))
+            ?.takeIf {
+                it.size > 1 && cluster.lastName != null &&
+                    autofillItem.firstName.isNullOrBlank() && autofillItem.lastName.isNullOrBlank()
+            }
         mappings.addMapping(
             cluster.firstName,
-            autofillItem.firstName?.takeIfNotBlank() ?: autofillItem.fullName
+            splitName?.dropLast(1)?.joinToString(" ")
+                ?: autofillItem.firstName?.takeIfNotBlank() ?: autofillItem.fullName
         )
         mappings.addMapping(cluster.middleName, autofillItem.middleName)
-        mappings.addMapping(cluster.lastName, autofillItem.lastName)
-        mappings.addMapping(cluster.address, autofillItem.address)
+        mappings.addMapping(cluster.lastName, splitName?.last() ?: autofillItem.lastName)
+        // TAVU: a separate field for the house number gets it from the street line
+        val street = cluster.houseNumber?.let { autofillItem.address?.let(::tavuSplitStreet) }
+        mappings.addMapping(cluster.address, street?.first ?: autofillItem.address)
+        mappings.addMapping(cluster.houseNumber, street?.second)
         mappings.addMapping(cluster.city, autofillItem.city)
         mappings.addMapping(cluster.postalCode, autofillItem.postalCode)
         mappings.addMapping(cluster.phoneNumber, autofillItem.phoneNumber)
@@ -52,6 +62,18 @@ object IdentityMapper {
 
         return AutofillMappings(mappings)
     }
+
+    /** TAVU: "Musterweg 12" to ("Musterweg", "12"), "12 Main Street" to ("Main Street", "12"); null without a number. */
+    internal fun tavuSplitStreet(address: String): Pair<String, String>? {
+        val line = address.trim()
+        STREET_THEN_NUMBER.find(line)?.let { return it.groupValues[1].trim() to it.groupValues[2] }
+        NUMBER_THEN_STREET.find(line)?.let { return it.groupValues[2].trim() to it.groupValues[1] }
+        return null
+    }
+
+    private const val NUMBER = "\\d+\\s?[a-zA-Z]?(?:\\s?[-/]\\s?\\d+\\s?[a-zA-Z]?)?"
+    private val STREET_THEN_NUMBER = Regex("^(.*\\D)[\\s,]+($NUMBER)$")
+    private val NUMBER_THEN_STREET = Regex("^($NUMBER)[\\s,]+(\\D.*)$")
 
     private fun MutableList<DatasetMapping>.addMapping(clusterField: AssistField?, autofillField: String?) {
         if (clusterField != null && autofillField != null) {

@@ -51,7 +51,8 @@ enum class FieldType : Parcelable {
     PostalCode,
     Phone,
     Organization,
-    Country
+    Country,
+    HouseNumber // TAVU
     ;
 
     fun isCreditCardField(): Boolean = when (this) {
@@ -78,7 +79,8 @@ enum class FieldType : Parcelable {
         Address,
         City,
         PostalCode,
-        Phone -> true
+        Phone,
+        HouseNumber -> true // TAVU
 
         else -> false
     }

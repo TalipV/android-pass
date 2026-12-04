@@ -19,6 +19,7 @@
 package proton.android.pass.autofill.heuristics.mappers
 
 import me.proton.core.crypto.common.keystore.EncryptedString
+import proton.android.pass.autofill.entities.AssistField
 import proton.android.pass.autofill.entities.AutofillFieldId
 import proton.android.pass.autofill.entities.AutofillItem
 import proton.android.pass.autofill.entities.AutofillMappings
@@ -68,7 +69,17 @@ object LoginMapper {
             PassLogger.w(TAG, "No mappings found for autofill")
         }
 
-        return AutofillMappings(mappings)
+        return AutofillMappings(mappings.tavuWithoutNewPasswords(cluster.fields()))
+    }
+
+    /**
+     * TAVU: a field for a new password (registration) does not get the saved password, as long as
+     * something else is filled; the user creates a new one, e.g. with "Open Proton Pass".
+     */
+    private fun List<DatasetMapping>.tavuWithoutNewPasswords(fields: List<AssistField>): List<DatasetMapping> {
+        val newPasswordIds = fields.filter { it.isNewPassword }.map { it.id }.toSet()
+        val rest = filter { it.autofillFieldId !in newPasswordIds }
+        return if (rest.isNotEmpty() && rest.size < size) rest else this
     }
 
     fun mapSignUpFields(
@@ -100,7 +111,7 @@ object LoginMapper {
             )
         )
 
-        return AutofillMappings(mappings)
+        return AutofillMappings(mappings.tavuWithoutNewPasswords(cluster.fields()))
     }
 
     private fun mappingForPassword(

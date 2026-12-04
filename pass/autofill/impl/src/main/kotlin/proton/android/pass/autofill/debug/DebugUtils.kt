@@ -23,8 +23,9 @@ import java.io.File
 
 object DebugUtils {
 
+    // TAVU: in the app's external folder, so a computer can copy the dumps (adb pull) for new tests
     fun autofillDumpDir(context: Context): File {
-        val dir = File(context.cacheDir, "autofill")
+        val dir = File(context.getExternalFilesDir(null) ?: context.cacheDir, "autofill")
         dir.mkdirs()
         return dir
     }

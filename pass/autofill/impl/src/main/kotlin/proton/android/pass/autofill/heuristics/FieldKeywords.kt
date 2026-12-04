@@ -22,6 +22,7 @@ import android.view.View
 import proton.android.pass.autofill.entities.FieldType
 import proton.android.pass.autofill.heuristics.Language.English
 import proton.android.pass.autofill.heuristics.Language.French
+import proton.android.pass.autofill.heuristics.Language.German
 import proton.android.pass.autofill.heuristics.Language.Spanish
 
 private const val MOZILLA_BROWSER_PREFIX = "mozac"
@@ -29,15 +30,27 @@ private const val MOZILLA_BROWSER_PREFIX = "mozac"
 internal data class FieldKeywords(
     val fieldType: FieldType,
     val allowedKeywords: Set<String>,
-    val deniedKeywords: Set<String>
+    val deniedKeywords: Set<String>,
+    // TAVU: short words that only count as the whole value ("ort" is in "passwort" too)
+    val exactKeywords: Set<String> = emptySet()
 )
 
+/**
+ * TAVU: as upstream, the first field type in list order that matches a value wins, with two
+ * exceptions: a value that is exactly a keyword (e.g. name="fullname") wins over everything, and
+ * within the matched value a keyword that ends later wins ("signupemailfullname" is a full name, not
+ * an email).
+ */
 internal fun Set<FieldKeywords>.match(vararg fields: String): Pair<FieldType, String> {
-    for ((fieldType, allowed, denied) in this) {
+    for ((fieldType, allowed, denied, exact) in this) {
+        val value = fields.firstOrNull { (it in allowed || it in exact) && !denied.any { d -> it.contains(d) } }
+        if (value != null) return fieldType to value
+    }
+    for ((fieldType, allowed, denied, _) in this) {
         for (value in fields) {
             for (keyword in allowed) {
                 if (value.contains(keyword) && !denied.any { value.contains(it) }) {
-                    return fieldType to value
+                    return (tavuLaterMatch(value) ?: fieldType) to value
                 }
             }
         }
@@ -46,16 +59,29 @@ internal fun Set<FieldKeywords>.match(vararg fields: String): Pair<FieldType, St
     return FieldType.Unknown to ""
 }
 
+/** TAVU: the field type whose keyword ends last in [value]; the first one in list order on a tie. */
+private fun Set<FieldKeywords>.tavuLaterMatch(value: String): FieldType? = this
+    .filter { keywords -> !keywords.deniedKeywords.any { value.contains(it) } }
+    .mapNotNull { keywords ->
+        keywords.allowedKeywords.filter { value.contains(it) }
+            .maxOfOrNull { value.lastIndexOf(it) + it.length }
+            ?.let { end -> keywords.fieldType to end }
+    }
+    .maxByOrNull { it.second }
+    ?.first
+
 enum class Language {
     English,
     Spanish,
-    French
+    French,
+    German // TAVU
 }
 
 private val ALLOWED_ADDRESS_KEYWORDS = mapOf(
     English to setOf("address", "street", "home", "house"),
     Spanish to setOf("direccion", "calle", "casa"),
-    French to setOf("adresse")
+    French to setOf("adresse"),
+    German to setOf("strasse", "straße", "anschrift") // TAVU
 )
 private val DENIED_ADDRESS_KEYWORDS = mapOf(
     English to setOf("line2"),
@@ -66,13 +92,15 @@ private val DENIED_ADDRESS_KEYWORDS = mapOf(
 private val DENIED_CITY_KEYWORDS = mapOf(
     English to setOf("street"),
     Spanish to setOf("calle"),
-    French to setOf("rue")
+    French to setOf("rue"),
+    German to setOf("strasse", "straße") // TAVU
 )
 
 private val ALLOWED_CITY_KEYWORDS = mapOf(
     English to setOf("city"),
     Spanish to setOf("ciudad"),
-    French to setOf("ville")
+    French to setOf("ville"),
+    German to setOf("stadt", "wohnort") // TAVU; "ort" alone: TAVU_EXACT_CITY_KEYWORDS
 )
 
 private val ALLOWED_COUNTRY_KEYWORDS = mapOf(
@@ -81,25 +109,42 @@ private val ALLOWED_COUNTRY_KEYWORDS = mapOf(
     French to setOf("pays")
 )
 private val ALLOWED_POSTAL_CODE_KEYWORDS = mapOf(
-    English to setOf("postal", "zip", "zipcode", "postcode")
+    English to setOf("postal", "zip", "zipcode", "postcode"),
+    German to setOf("postleitzahl", "plz") // TAVU
 )
 private val ALLOWED_PHONE_KEYWORDS = mapOf(
     English to setOf("phone", "teleph", "mobile", "cellphone"),
-    Spanish to setOf("telef", "movil", "celular")
+    Spanish to setOf("telef", "movil", "celular"),
+    German to setOf("handy", "mobilnummer", "rufnummer") // TAVU; "telefon" is covered by "telef"
 )
 private val ALLOWED_EMAIL_KEYWORDS = setOf("email")
 private val ALLOWED_ORGANIZATION_KEYWORDS = mapOf(
-    English to setOf("organi", "company", "business")
+    English to setOf("organi", "company", "business"),
+    German to setOf("firma", "unternehmen") // TAVU
 )
 private val ALLOWED_FIRST_NAME_KEYWORDS = mapOf(
-    English to setOf("firstname", "givenname")
+    English to setOf("firstname", "givenname"),
+    German to setOf("vorname") // TAVU
 )
 private val ALLOWED_MIDDLE_NAME_KEYWORDS = mapOf(
     English to setOf("middlename", "additionalname")
 )
 private val ALLOWED_LAST_NAME_KEYWORDS = mapOf(
-    English to setOf("lastname", "familyname")
+    English to setOf("lastname", "familyname"),
+    German to setOf("nachname", "familienname", "zuname") // TAVU
 )
+// TAVU: a separate field for the house number (upstream knows only one street line)
+private val ALLOWED_HOUSE_NUMBER_KEYWORDS = setOf(
+    "housenumber", "houseno", "streetnumber", "streetno", "streetnr", "hausnummer", "hausnr"
+)
+
+// TAVU: one field for both, e.g. "Straße und Hausnummer"
+private val DENIED_HOUSE_NUMBER_KEYWORDS = setOf("strasseund", "straßeund", "streetand", "streetaddress", "addressline")
+
+// TAVU: words too short to look for inside other words
+private val TAVU_EXACT_CITY_KEYWORDS = setOf("ort")
+private val TAVU_EXACT_COUNTRY_KEYWORDS = setOf("land")
+
 private val DEFAULT_DENIED_KEYWORDS = setOf(
     "composer",
     "message",
@@ -120,7 +165,10 @@ internal val fieldKeywordsList = setOf(
             "username",
             "identifier",
             "accountname",
-            "userid"
+            "userid",
+            "benutzername", // TAVU
+            "nutzername", // TAVU
+            "anmeldename" // TAVU
         ),
         deniedKeywords = DENIED_USERNAME_KEYWORDS
     ),
@@ -210,12 +258,18 @@ internal val fieldKeywordsList = setOf(
     kw(
         fieldType = FieldType.City,
         allowedKeywords = ALLOWED_CITY_KEYWORDS.values.flatten().toSet(),
-        deniedKeywords = ALLOWED_PHONE_KEYWORDS.flattenedValues() + DENIED_CITY_KEYWORDS.flattenedValues()
+        deniedKeywords = ALLOWED_PHONE_KEYWORDS.flattenedValues() + DENIED_CITY_KEYWORDS.flattenedValues(),
+        exactKeywords = TAVU_EXACT_CITY_KEYWORDS
     ),
     kw(
         fieldType = FieldType.PostalCode,
         allowedKeywords = ALLOWED_POSTAL_CODE_KEYWORDS.flattenedValues(),
         deniedKeywords = setOf("address", "direccion", "adresse")
+    ),
+    kw( // TAVU
+        fieldType = FieldType.HouseNumber,
+        allowedKeywords = ALLOWED_HOUSE_NUMBER_KEYWORDS,
+        deniedKeywords = DENIED_HOUSE_NUMBER_KEYWORDS
     ),
     kw(
         fieldType = FieldType.Address,
@@ -232,7 +286,8 @@ internal val fieldKeywordsList = setOf(
     ),
     kw(
         fieldType = FieldType.Country,
-        allowedKeywords = ALLOWED_COUNTRY_KEYWORDS.flattenedValues()
+        allowedKeywords = ALLOWED_COUNTRY_KEYWORDS.flattenedValues(),
+        exactKeywords = TAVU_EXACT_COUNTRY_KEYWORDS
     ),
     kw(
         fieldType = FieldType.Organization,
@@ -245,5 +300,6 @@ private fun Map<Language, Set<String>>.flattenedValues() = values.flatten().toSe
 private fun kw(
     fieldType: FieldType,
     allowedKeywords: Set<String>,
-    deniedKeywords: Set<String> = emptySet()
-) = FieldKeywords(fieldType, allowedKeywords, deniedKeywords + DEFAULT_DENIED_KEYWORDS)
+    deniedKeywords: Set<String> = emptySet(),
+    exactKeywords: Set<String> = emptySet()
+) = FieldKeywords(fieldType, allowedKeywords, deniedKeywords + DEFAULT_DENIED_KEYWORDS, exactKeywords)

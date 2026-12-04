@@ -105,7 +105,8 @@ sealed interface NodeCluster : Parcelable {
         val postalCode: AssistField?,
         val phoneNumber: AssistField?,
         val organization: AssistField?,
-        val country: AssistField?
+        val country: AssistField?,
+        val houseNumber: AssistField? = null // TAVU
     ) : NodeCluster {
         override fun isFocused() = fields().any { it.isFocused }
         override fun fields(): List<AssistField> = listOfNotNull(
@@ -118,7 +119,8 @@ sealed interface NodeCluster : Parcelable {
             postalCode,
             phoneNumber,
             organization,
-            country
+            country,
+            houseNumber
         )
 
         override fun type() = "Identity"
@@ -231,6 +233,7 @@ object NodeClusterer {
         val phoneNumberFields = nodes.getNodesForType(FieldType.Phone, addedNodes)
         val organizationFields = nodes.getNodesForType(FieldType.Organization, addedNodes)
         val countryFields = nodes.getNodesForType(FieldType.Country, addedNodes)
+        val houseNumberFields = nodes.getNodesForType(FieldType.HouseNumber, addedNodes) // TAVU
 
         val list = listOf(
             fullNameFields,
@@ -242,7 +245,8 @@ object NodeClusterer {
             postalCodeFields,
             phoneNumberFields,
             organizationFields,
-            countryFields
+            countryFields,
+            houseNumberFields
         )
         val nonEmptyLists = list.filter { it.isNotEmpty() }
         val anyTwoNotEmpty = nonEmptyLists.size >= 2
@@ -275,6 +279,8 @@ object NodeClusterer {
                     organization = organizationFields.findFieldToCluster(firstField)
                         ?.also { addedNodes.add(it) },
                     country = countryFields.findFieldToCluster(firstField)
+                        ?.also { addedNodes.add(it) },
+                    houseNumber = houseNumberFields.findFieldToCluster(firstField)
                         ?.also { addedNodes.add(it) }
                 )
             )

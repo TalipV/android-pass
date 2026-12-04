@@ -72,3 +72,26 @@ Upstream looks for words, so it took the standard autocomplete values `address-l
   the other levels (state, districts) are not filled. Also with a prefix like "shipping". Everything
   else is detected as before.
 - Test: `pass/autofill/impl/src/test/.../TavuAddressLevelTest.kt` (new).
+
+## 7. Autofill: German forms, house numbers, names, card expiry, new passwords (since 1.43.0.4)
+
+Found with the TAVU autofill test page (talipv.github.io/autofill-test). All in
+`pass/autofill/impl/.../heuristics/` unless noted; test: `TavuFieldDetectionTest.kt` (new).
+
+- `FieldKeywords.kt`: German keywords (Vorname, Nachname, Straße, PLZ, Ort, Telefon, Firma,
+  Benutzername, ...). Short words ("ort", "land") count only as the whole value, as "ort" is also in
+  "passwort". New field type for house numbers. Matching: a value that is exactly a keyword wins;
+  within the matched value the keyword that ends last wins, so "signupEmailFullName" is a full name
+  (upstream: email). Otherwise upstream's order.
+- `entities/FieldType.kt`: `HouseNumber`. `NodeClusterer.kt`: identity cluster with `houseNumber`.
+- `mappers/IdentityMapper.kt`: with a separate house number field, "Musterweg 12" is split into
+  street and number (also "12 Main Street", "Am Markt 3-5", "Hauptstr. 5a"); without one, as upstream.
+  An identity with only a full name fills first and last name from it if the form asks for both
+  (upstream: full name in the first name field, last name empty).
+- `NodeExtractor.kt`: autocomplete "cc-exp" and the Android hint "creditCardExpirationDate" are the
+  expiry date "MM/YY" (upstream: empty).
+- `entities/AssistField.kt` (`isNewPassword`), `mappers/LoginMapper.kt`: a field marked as new password
+  (autocomplete="new-password", registration) does not get the saved password if something else is
+  filled. Suggesting a new password inline is not built yet; "Open Proton Pass" can generate one.
+- `debug/DebugUtils.kt`: the autofill debug dumps (Profile > Autofill troubleshooting > Advanced
+  diagnostics) are saved in the app's external folder, so `adb pull` can copy them for new tests.
