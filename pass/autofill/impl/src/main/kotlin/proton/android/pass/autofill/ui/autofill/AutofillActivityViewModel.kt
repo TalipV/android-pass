@@ -115,7 +115,8 @@ class AutofillActivityViewModel @Inject constructor(
                     val extras = AutofillIntentExtras.fromExtras(extrasBundle)
                     val appState = AutofillAppState(
                         autofillData = extras.first,
-                        packageNameUrlSuggestionAdapter = packageNameUrlSuggestionAdapter
+                        packageNameUrlSuggestionAdapter = packageNameUrlSuggestionAdapter,
+                        tavuNewAlias = AutofillIntentExtras.tavuNewAlias(extrasBundle) // TAVU
                     )
 
                     if (!appState.isValid()) {

@@ -18,7 +18,8 @@
 
 package proton.android.pass.autofill.ui.autofill
 
-import proton.android.pass.features.itemcreate.login.CREATE_LOGIN_GRAPH
+import proton.android.pass.autofill.tavu.TavuQuickCreateNavItem
+import proton.android.pass.features.itemcreate.login.CreateLoginNavItem
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.ModalBottomSheetValue
@@ -76,6 +77,7 @@ internal fun AutofillAppContent(
 
     var showAssociateDialog: ItemUiModel? by remember { mutableStateOf(null) }
     var showWarningDialog: ItemUiModel? by remember { mutableStateOf(null) }
+    var tavuQuickCreateFailed by remember { mutableStateOf(false) } // TAVU
 
     val event by viewModel.stateFlow.collectAsStateWithLifecycle()
     LaunchedEffect(event) {
@@ -94,6 +96,7 @@ internal fun AutofillAppContent(
             is AutofillAppEvent.ShowWarningDialog -> {
                 showWarningDialog = e.item
             }
+            AutofillAppEvent.TavuQuickCreateFailed -> tavuQuickCreateFailed = true // TAVU
             AutofillAppEvent.Unknown -> {}
         }
         viewModel.clearEvent()
@@ -102,7 +105,8 @@ internal fun AutofillAppContent(
     val startDestination = remember {
         when {
             needsAuth -> AUTH_GRAPH
-            autofillAppState.tavuNewPassword != null -> CREATE_LOGIN_GRAPH // TAVU: "Create new password"
+            // TAVU: "Hide my email" / "Create new password"
+            autofillAppState.tavuQuickCreate -> TavuQuickCreateNavItem.route
             else -> SelectItem.route
         }
     }
@@ -117,6 +121,16 @@ internal fun AutofillAppContent(
         bottomSheetNavigator = rememberBottomSheetNavigator(bottomSheetState)
     )
     val bottomSheetJob: MutableState<Job?> = remember { mutableStateOf(null) }
+
+    // TAVU: the item could not be created right away: the form for the new password, the item list for an alias
+    LaunchedEffect(tavuQuickCreateFailed) {
+        if (!tavuQuickCreateFailed) return@LaunchedEffect
+        if (autofillAppState.tavuNewPassword != null) {
+            appNavigator.navigate(CreateLoginNavItem, CreateLoginNavItem.createNavRoute(), force = true)
+        } else {
+            appNavigator.navigate(SelectItem, force = true)
+        }
+    }
 
     PassModalBottomSheetLayout(bottomSheetNavigator = appNavigator.passBottomSheetNavigator) {
         NavHost(
@@ -163,6 +177,7 @@ internal fun AutofillAppContent(
                         }
                         is AutofillEvent.ItemCopied -> viewModel.onItemCopied(it.kind)
                         AutofillEvent.TavuNewPasswordAbandoned -> viewModel.tavuKeepInHistory(autofillAppState)
+                        AutofillEvent.TavuQuickCreate -> viewModel.tavuQuickCreate(autofillAppState)
                         AutofillEvent.SelectItemScreenShown -> {
                             viewModel.onSelectItemScreenShown(
                                 state = autofillAppState

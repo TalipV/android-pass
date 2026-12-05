@@ -56,6 +56,7 @@ import proton.android.pass.preferences.FakeInternalSettingsRepository
 import proton.android.pass.preferences.FakePreferenceRepository
 import proton.android.pass.telemetry.fakes.FakeTelemetryManager
 import proton.android.pass.totp.fakes.FakeGetTotpCodeFromUri
+import proton.android.pass.autofill.tavu.FakeTavuQuickCreator
 
 class AutofillAppViewModelTotpCopyTest {
 
@@ -87,6 +88,7 @@ class AutofillAppViewModelTotpCopyTest {
                 getItemById = FakeGetItemById(),
                 hasActiveAccount = FakeHasActiveAccount(),
                 addOnePasswordHistoryEntryToUser = FakeAddOnePasswordHistoryEntryToUser(),
+                tavuQuickCreator = FakeTavuQuickCreator(),
                 internalSettingsRepository = FakeInternalSettingsRepository(),
                 clock = Clock.System
             )

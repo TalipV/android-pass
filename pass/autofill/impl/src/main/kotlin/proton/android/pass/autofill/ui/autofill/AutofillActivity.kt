@@ -223,9 +223,10 @@ class AutofillActivity : FragmentActivity() {
             context: Context,
             data: AutofillData,
             autofillItem: Option<AutofillItem> = None,
-            tavuNewPassword: Boolean = false
+            tavuNewPassword: Boolean = false,
+            tavuNewAlias: String? = null // TAVU: "Hide my email"
         ): Intent = Intent(context, AutofillActivity::class.java).apply {
-            val extras = AutofillIntentExtras.toExtras(data, autofillItem, tavuNewPassword)
+            val extras = AutofillIntentExtras.toExtras(data, autofillItem, tavuNewPassword, tavuNewAlias)
 
             putExtras(extras)
             setPackage(context.packageName)

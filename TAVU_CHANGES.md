@@ -123,6 +123,34 @@ goes into the password history. If the password cannot be generated, the usual i
 - `res/values*/strings_tavu.xml` (new) in the autofill module; `build.gradle.kts` of the autofill module:
   dependency on the password generator.
 
+Since 1.43.0.8 "Create new password" no longer shows "Create login": tapping it saves the login
+(section 9) and fills it in; the form only opens when that fails.
+
+## 9. Autofill: "Use my email", "Hide my email", saving without a form (since 1.43.0.8)
+
+Like Proton's browser extension: in the email field of a login or sign-up form without a saved login
+for the site, the first suggestions are "Use my email" (the default alias mailbox, filled in at once)
+and "Hide my email" (shows the alias it creates, e.g. `kaufland.word123@passmail.net`). Tapping "Hide
+my email" creates that alias right away and fills it in. "Create new password" saves the login
+(title = host without `www.`, website, the email or username already on the page, the generated
+password) right away and fills it in. Both go into the default vault and show the toast "Saved in
+Proton Pass"; they are kept even if the registration is not finished (user decision).
+
+- `tavu/TavuQuickCreator.kt` (new): preview (alias options, at most 2 s; without them the entry shows
+  `kaufland.…` and "Use my email" is left out), creating the alias and the login.
+  `tavu/TavuSiteName.kt` (new): title and alias prefix. `tavu/TavuAutofillModule.kt` (new): binding.
+- `tavu/TavuQuickCreateNoUiActivity.kt` (new, in the manifest of the autofill module): while the vault
+  is unlocked, creates and fills without any screen. Warnings for apps / unknown browsers and errors go
+  on to `AutofillActivity` (`FLAG_ACTIVITY_FORWARD_RESULT`).
+- `AutofillActivity`: after unlocking (or right away) `tavu/TavuQuickCreateScreen.kt` (new, a spinner)
+  makes `AutofillAppViewModel.tavuQuickCreate` create the item and fill it in like a chosen item. If
+  that fails, the new password opens "Create login" (section 8), the alias the item list.
+- `AutofillServiceManager.kt`: the entries (inline and menu). `PendingIntentUtils.kt`,
+  `AutofillIntentExtras.kt`, `AutofillActivity.kt`: `tavuNewAlias` (the suffix of the preview).
+  `entities/AutofillAppState.kt`: `tavuNewAlias`, `tavuQuickCreate`; `tavuTypedLogin` also reads the
+  autofill value (browsers put the input there, so the email was missing before).
+- Strings `tavu_autofill_use_my_email`, `tavu_autofill_hide_my_email`, `tavu_autofill_saved`.
+
 Sections 7 and 8 as described since 1.43.0.6, after a review of 1.43.0.4/5 found: login forms with a
 password field marked as new got no password; "the keyword that ends last" retyped combined fields
 ("Email or phone", "Vor- und Nachname", "Straße, Hausnr."); sub-screens of "Create login" cancelled the

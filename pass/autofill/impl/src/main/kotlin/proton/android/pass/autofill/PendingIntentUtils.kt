@@ -24,6 +24,7 @@ import android.content.Intent
 import android.os.Build
 import proton.android.pass.autofill.entities.AutofillData
 import proton.android.pass.autofill.entities.AutofillItem
+import proton.android.pass.autofill.tavu.TavuQuickCreateNoUiActivity
 import proton.android.pass.autofill.ui.autofill.AutofillActivity
 import proton.android.pass.autofill.ui.autofill.inlinesuggestions.InlineSuggestionsNoUiActivity
 import proton.android.pass.common.api.some
@@ -44,14 +45,35 @@ object PendingIntentUtils {
             autofillPendingIntentFlags
         )
 
-    /** TAVU: opens "Create login" with a new password, which is filled in once it is saved. */
-    internal fun getTavuNewPasswordPendingIntent(context: Context, autofillData: AutofillData): PendingIntent =
-        PendingIntent.getActivity(
-            context,
-            SuggestionCounter.next(),
-            AutofillActivity.newIntent(context, autofillData, tavuNewPassword = true),
-            autofillPendingIntentFlags
-        )
+    /**
+     * TAVU: "Create new password" ([tavuNewAlias] null) or "Hide my email": the item is saved, then
+     * filled in; without a screen unless the vault has to be unlocked first.
+     */
+    internal fun getTavuQuickCreatePendingIntent(
+        context: Context,
+        autofillData: AutofillData,
+        tavuNewAlias: String?,
+        shouldAuthenticate: Boolean
+    ): PendingIntent = PendingIntent.getActivity(
+        context,
+        SuggestionCounter.next(),
+        if (shouldAuthenticate) {
+            AutofillActivity.newIntent(
+                context = context,
+                data = autofillData,
+                tavuNewPassword = tavuNewAlias == null,
+                tavuNewAlias = tavuNewAlias
+            )
+        } else {
+            TavuQuickCreateNoUiActivity.newIntent(
+                context = context,
+                data = autofillData,
+                tavuNewPassword = tavuNewAlias == null,
+                tavuNewAlias = tavuNewAlias
+            )
+        },
+        autofillPendingIntentFlags
+    )
 
     internal fun getSuggestionPendingIntent(
         context: Context,

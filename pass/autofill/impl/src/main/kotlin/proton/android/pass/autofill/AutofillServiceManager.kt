@@ -19,6 +19,7 @@
 package proton.android.pass.autofill
 
 import proton.android.pass.autofill.entities.FieldType
+import android.app.PendingIntent
 import android.service.autofill.InlinePresentation
 import android.content.Context
 import android.graphics.BlendMode
@@ -36,6 +37,11 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.runBlocking
 import proton.android.pass.autofill.api.suggestions.PackageNameUrlSuggestionAdapter
 import proton.android.pass.autofill.entities.AutofillData
+import proton.android.pass.autofill.entities.AutofillMappings
+import proton.android.pass.autofill.entities.DatasetMapping
+import proton.android.pass.autofill.tavu.TavuAliasPreview
+import proton.android.pass.autofill.tavu.TavuQuickCreator
+import proton.android.pass.autofill.tavu.TavuSiteName
 import proton.android.pass.autofill.extensions.toAutoFillItem
 import proton.android.pass.autofill.heuristics.NodeCluster
 import proton.android.pass.autofill.service.R
@@ -59,7 +65,8 @@ class AutofillServiceManager @Inject constructor(
     private val encryptionContextProvider: EncryptionContextProvider,
     private val needsBiometricAuth: NeedsBiometricAuth,
     @AppIcon private val appIcon: Int,
-    private val packageNameUrlSuggestionAdapter: PackageNameUrlSuggestionAdapter
+    private val packageNameUrlSuggestionAdapter: PackageNameUrlSuggestionAdapter,
+    private val tavuQuickCreator: TavuQuickCreator // TAVU
 ) {
 
     @RequiresApi(Build.VERSION_CODES.R)
@@ -101,7 +108,8 @@ class AutofillServiceManager @Inject constructor(
         return itemsSuggestions(
             request = request,
             autofillData = autofillData,
-            suggestedItems = suggestedItems
+            suggestedItems = suggestedItems,
+            tavuAliasOffer = tavuAliasOffer(autofillData, suggestedItems) // TAVU
         )
     }
 
@@ -109,7 +117,8 @@ class AutofillServiceManager @Inject constructor(
     private fun itemsSuggestions(
         request: InlineSuggestionsRequest,
         autofillData: AutofillData,
-        suggestedItems: List<ItemData.SuggestedItem>
+        suggestedItems: List<ItemData.SuggestedItem>,
+        tavuAliasOffer: TavuAliasOffer?
     ): List<Dataset> {
         val specs = request.inlinePresentationSpecs
         if (specs.isEmpty()) return emptyList()
@@ -136,12 +145,13 @@ class AutofillServiceManager @Inject constructor(
             1 -> listOf(pinnedIcon(getPresentationSpec(0)))
             2 -> listOf(openApp(getPresentationSpec(0)), pinnedIcon(getPresentationSpec(1)))
             else -> buildList {
-                // TAVU: "Create new password" first on registration forms
-                val offset = if (tavuWantsNewPassword(autofillData)) 1 else 0
-                if (offset == 1) add(createTavuNewPasswordDataset(autofillData, getPresentationSpec(0)))
+                // TAVU: "Use my email", "Hide my email" and "Create new password" first
+                val tavuDatasets = tavuDatasets(autofillData, tavuAliasOffer) { getPresentationSpec(it) }
+                addAll(tavuDatasets)
+                val offset = tavuDatasets.size
                 val itemSuggestions = createItemSuggestions(
                     autofillData = autofillData,
-                    maxSuggestionCount = request.maxSuggestionCount - offset,
+                    maxSuggestionCount = maxOf(0, request.maxSuggestionCount - offset),
                     suggestedItems = suggestedItems,
                     getPresentationSpec = { getPresentationSpec(it + offset) }
                 )
@@ -149,7 +159,7 @@ class AutofillServiceManager @Inject constructor(
 
                 add(openApp(getPresentationSpec(itemSuggestions.lastIndex + 1 + offset)))
                 add(pinnedIcon(getPresentationSpec(itemSuggestions.lastIndex + 2 + offset)))
-            }.let { if (tavuWantsNewPassword(autofillData)) it.take(request.maxSuggestionCount) else it }
+            }.take(request.maxSuggestionCount)
         }
     }
 
@@ -218,14 +228,16 @@ class AutofillServiceManager @Inject constructor(
 
         return createMenuPresentationDatasetWithItems(
             autofillData = autofillData,
-            suggestedItems = suggestedItems
+            suggestedItems = suggestedItems,
+            tavuAliasOffer = tavuAliasOffer(autofillData, suggestedItems) // TAVU
         )
     }
 
     @Suppress("LongMethod")
     private fun createMenuPresentationDatasetWithItems(
         autofillData: AutofillData,
-        suggestedItems: List<ItemData.SuggestedItem>
+        suggestedItems: List<ItemData.SuggestedItem>,
+        tavuAliasOffer: TavuAliasOffer?
     ): List<Dataset> {
         val openAppPendingIntent = PendingIntentUtils.getOpenAppPendingIntent(
             context = context,
@@ -285,7 +297,7 @@ class AutofillServiceManager @Inject constructor(
                     cluster = autofillData.assistInfo.cluster
                 )
             }
-            .let { if (tavuWantsNewPassword(autofillData)) listOf(createTavuNewPasswordDataset(autofillData, null)) + it else it }
+            .let { tavuDatasets(autofillData, tavuAliasOffer) { null } + it } // TAVU
             .plus(openAppDataSet)
     }
 
@@ -298,13 +310,110 @@ class AutofillServiceManager @Inject constructor(
             else -> false
         }
 
-    /** TAVU: "Create new password"; the login is saved before anything is filled in. */
-    private fun createTavuNewPasswordDataset(autofillData: AutofillData, spec: InlinePresentationSpec?): Dataset {
-        val title = context.getString(R.string.tavu_autofill_new_password)
+    /** TAVU: "Hide my email" (with its preview, if it could be loaded). */
+    private class TavuAliasOffer(val preview: TavuAliasPreview?)
+
+    /** TAVU: offered in an email field of a login or sign-up form that has no saved login yet. */
+    private suspend fun tavuAliasOffer(
+        autofillData: AutofillData,
+        suggestedItems: List<ItemData.SuggestedItem>
+    ): TavuAliasOffer? {
+        val cluster = autofillData.assistInfo.cluster
+        val isEmailField = (cluster is NodeCluster.Login || cluster is NodeCluster.SignUp) &&
+            cluster.fields().any { it.isFocused && it.type == FieldType.Email }
+        if (!isEmailField || suggestedItems.isNotEmpty()) return null
+        return TavuAliasOffer(tavuQuickCreator.aliasPreview(autofillData))
+    }
+
+    /**
+     * TAVU: the fork's own entries, in front of the suggested items: "Use my email" and "Hide my
+     * email" (like Proton's browser extension), "Create new password". [spec] is null in the menu.
+     */
+    private fun tavuDatasets(
+        autofillData: AutofillData,
+        aliasOffer: TavuAliasOffer?,
+        spec: (Int) -> InlinePresentationSpec?
+    ): List<Dataset> {
+        val wantsNewPassword = tavuWantsNewPassword(autofillData)
+        if (aliasOffer == null && !wantsNewPassword) return emptyList()
+        val shouldAuthenticate = runBlocking { needsBiometricAuth().first() }
+        val cluster = autofillData.assistInfo.cluster
+        return buildList {
+            val mailboxEmail = aliasOffer?.preview?.mailboxEmail
+            if (mailboxEmail != null) {
+                val mappings = cluster.fields()
+                    .filter { it.type == FieldType.Email }
+                    .map { field ->
+                        DatasetMapping(autofillFieldId = field.id, contents = mailboxEmail, displayValue = mailboxEmail)
+                    }
+                add(
+                    tavuDataset(
+                        id = "TavuUseMyEmail",
+                        title = context.getString(R.string.tavu_autofill_use_my_email),
+                        subtitle = mailboxEmail,
+                        spec = spec(size),
+                        autofillData = autofillData,
+                        mappings = AutofillMappings(mappings)
+                    )
+                )
+            }
+            if (aliasOffer != null) {
+                val preview = aliasOffer.preview
+                val subtitle = preview?.email ?: TavuSiteName.aliasPrefix(
+                    autofillData.assistInfo.url.value(),
+                    autofillData.packageInfo.appName.value
+                ) + ".…"
+                add(
+                    tavuDataset(
+                        id = "TavuHideMyEmail",
+                        title = context.getString(R.string.tavu_autofill_hide_my_email),
+                        subtitle = subtitle,
+                        spec = spec(size),
+                        autofillData = autofillData,
+                        pendingIntent = PendingIntentUtils.getTavuQuickCreatePendingIntent(
+                            context = context,
+                            autofillData = autofillData,
+                            tavuNewAlias = preview?.suffix.orEmpty(),
+                            shouldAuthenticate = shouldAuthenticate
+                        )
+                    )
+                )
+            }
+            if (wantsNewPassword) {
+                add(
+                    tavuDataset(
+                        id = "TavuNewPassword",
+                        title = context.getString(R.string.tavu_autofill_new_password),
+                        subtitle = null,
+                        spec = spec(size),
+                        autofillData = autofillData,
+                        pendingIntent = PendingIntentUtils.getTavuQuickCreatePendingIntent(
+                            context = context,
+                            autofillData = autofillData,
+                            tavuNewAlias = null,
+                            shouldAuthenticate = shouldAuthenticate
+                        )
+                    )
+                )
+            }
+        }
+    }
+
+    /** TAVU: one entry; it either fills [mappings] directly or runs [pendingIntent] first. */
+    @Suppress("LongParameterList")
+    private fun tavuDataset(
+        id: String,
+        title: String,
+        subtitle: String?,
+        spec: InlinePresentationSpec?,
+        autofillData: AutofillData,
+        pendingIntent: PendingIntent? = null,
+        mappings: AutofillMappings? = null
+    ): Dataset {
         val inlinePresentation = if (spec != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             InlinePresentationUtils.create(
                 title = title,
-                subtitle = None,
+                subtitle = subtitle.toOption(),
                 inlinePresentationSpec = spec,
                 pendingIntent = PendingIntentUtils.getLongPressInlinePendingIntent(context),
                 icon = getIcon().some()
@@ -313,15 +422,23 @@ class AutofillServiceManager @Inject constructor(
             None
         }
         val options = DatasetBuilderOptions(
-            id = "TavuNewPassword".some(),
+            id = id.some(),
             remoteViewPresentation = RemoteViews(context.packageName, R.layout.autofill_item).apply {
                 setTextViewText(R.id.title, title)
-                setViewVisibility(R.id.subtitle, View.GONE)
+                if (subtitle == null) {
+                    setViewVisibility(R.id.subtitle, View.GONE)
+                } else {
+                    setTextViewText(R.id.subtitle, subtitle)
+                }
             }.some(),
             inlinePresentation = inlinePresentation,
-            pendingIntent = PendingIntentUtils.getTavuNewPasswordPendingIntent(context, autofillData).some()
+            pendingIntent = pendingIntent.toOption()
         )
-        return DatasetUtils.buildDataset(options = options, cluster = autofillData.assistInfo.cluster)
+        return DatasetUtils.buildDataset(
+            options = options,
+            autofillMappings = mappings.toOption(),
+            cluster = autofillData.assistInfo.cluster
+        )
     }
 
     @RequiresApi(Build.VERSION_CODES.R)

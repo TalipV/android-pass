@@ -44,6 +44,7 @@ import proton.android.pass.autofill.extensions.isBrowser
 import proton.android.pass.autofill.extensions.isTrustedAutofillPackage
 import proton.android.pass.autofill.extensions.toAutoFillItem
 import proton.android.pass.autofill.heuristics.ItemFieldMapper
+import proton.android.pass.autofill.tavu.TavuQuickCreator
 import proton.android.pass.autofill.telemetry.AutofillSelectionMetrics
 import proton.android.pass.autofill.telemetry.AutofillSelectionOutcome
 import proton.android.pass.autofill.telemetry.FallbackCopy
@@ -88,6 +89,10 @@ sealed interface AutofillAppEvent {
     @Immutable
     @JvmInline
     value class SendResponse(val mappings: AutofillMappings) : AutofillAppEvent
+
+    // TAVU: "Hide my email" / "Create new password" could not create their item
+    @Immutable
+    data object TavuQuickCreateFailed : AutofillAppEvent
 }
 
 @HiltViewModel
@@ -101,8 +106,11 @@ class AutofillAppViewModel @Inject constructor(
     private val hasActiveAccount: HasActiveAccount,
     private val internalSettingsRepository: InternalSettingsRepository,
     private val clock: Clock,
-    private val addOnePasswordHistoryEntryToUser: AddOnePasswordHistoryEntryToUser // TAVU
+    private val addOnePasswordHistoryEntryToUser: AddOnePasswordHistoryEntryToUser, // TAVU
+    private val tavuQuickCreator: TavuQuickCreator // TAVU
 ) : ViewModel() {
+
+    private var tavuQuickCreateStarted = false // TAVU
 
     private var hadSelectedAutofillItem: Option<Boolean> = None
 
@@ -262,6 +270,33 @@ class AutofillAppViewModel @Inject constructor(
             } catch (e: Exception) {
                 PassLogger.w(TAG, "TAVU: could not add the new password to the history")
             }
+        }
+    }
+
+    /**
+     * TAVU: "Hide my email" creates the alias, "Create new password" the login with the generated
+     * password, both in the default vault without a form; then they are filled in like a chosen item.
+     */
+    internal fun tavuQuickCreate(state: AutofillAppState) {
+        if (tavuQuickCreateStarted) return
+        tavuQuickCreateStarted = true
+        viewModelScope.launch {
+            val item = try {
+                val password = state.tavuNewPassword
+                if (password != null) {
+                    tavuQuickCreator.createLogin(state.autofillData, state.tavuTypedLogin, password)
+                } else {
+                    tavuQuickCreator.createAlias(state.autofillData, state.tavuNewAlias?.takeIf { it.isNotEmpty() })
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                PassLogger.w(TAG, "TAVU: could not create the item right away")
+                PassLogger.w(TAG, e)
+                _eventFlow.update { AutofillAppEvent.TavuQuickCreateFailed }
+                return@launch
+            }
+            onItemSelected(state = state, autofillItem = item, isSuggestion = false)
         }
     }
 

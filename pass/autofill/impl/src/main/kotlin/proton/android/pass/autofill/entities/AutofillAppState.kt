@@ -40,14 +40,24 @@ internal data class AutofillAppState(
     internal val autofillData: AutofillData,
     private val packageNameUrlSuggestionAdapter: PackageNameUrlSuggestionAdapter,
     // TAVU: generated password for "Create new password", null otherwise
-    internal val tavuNewPassword: String? = null
+    internal val tavuNewPassword: String? = null,
+    // TAVU: "Hide my email": the suffix the preview showed ("" if none), null otherwise
+    internal val tavuNewAlias: String? = null
 ) {
+    /** TAVU: "Hide my email" or "Create new password" create their item without a form. */
+    internal val tavuQuickCreate: Boolean
+        get() = tavuNewPassword != null || tavuNewAlias != null
+
     /** TAVU: what the user typed into the email or username field of the page. */
     internal val tavuTypedLogin: String?
         get() = autofillData.assistInfo.cluster.fields()
             .filter { it.type == FieldType.Email || it.type == FieldType.Username }
-            // upstream stores a missing text as "null"
-            .firstNotNullOfOrNull { field -> field.text?.trim()?.takeIf { it.isNotEmpty() && it != "null" } }
+            .firstNotNullOfOrNull { field ->
+                // browsers put the input into the autofill value, apps into the text; upstream stores a
+                // missing text as "null"
+                listOf(field.value?.takeIf { it.isText }?.textValue?.toString(), field.text)
+                    .firstNotNullOfOrNull { value -> value?.trim()?.takeIf { it.isNotEmpty() && it != "null" } }
+            }
 
     private val suggestionsTitle: String by lazy {
         when (autofillData.assistInfo.url) {

@@ -79,16 +79,24 @@ object AutofillIntentExtras {
     // TAVU: the user chose "Create new password"
     private const val ARG_TAVU_NEW_PASSWORD = "arg_tavu_new_password"
 
+    // TAVU: the user chose "Hide my email"; the value is the suffix the preview showed ("" if none)
+    private const val ARG_TAVU_NEW_ALIAS = "arg_tavu_new_alias"
+
     fun tavuWantsNewPassword(contentBundle: Bundle): Boolean = contentBundle.getBoolean(ARG_TAVU_NEW_PASSWORD)
+
+    /** TAVU: null unless the user chose "Hide my email". */
+    fun tavuNewAlias(contentBundle: Bundle): String? = contentBundle.getString(ARG_TAVU_NEW_ALIAS)
 
     fun toExtras(
         data: AutofillData,
         autofillItem: Option<AutofillItem> = None,
-        tavuNewPassword: Boolean = false
+        tavuNewPassword: Boolean = false,
+        tavuNewAlias: String? = null
     ): Bundle {
         val extras = Bundle()
         val contentBundle = getContentBundle(data, autofillItem)
         if (tavuNewPassword) contentBundle.putBoolean(ARG_TAVU_NEW_PASSWORD, true)
+        if (tavuNewAlias != null) contentBundle.putString(ARG_TAVU_NEW_ALIAS, tavuNewAlias)
 
         extras.putBundle(ARG_EXTRAS_BUNDLE, contentBundle)
 

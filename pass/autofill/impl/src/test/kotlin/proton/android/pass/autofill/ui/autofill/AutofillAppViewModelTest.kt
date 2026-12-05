@@ -57,6 +57,7 @@ import proton.android.pass.notifications.fakes.FakeToastManager
 import proton.android.pass.preferences.FakeInternalSettingsRepository
 import proton.android.pass.preferences.FakePreferenceRepository
 import proton.android.pass.telemetry.fakes.FakeTelemetryManager
+import proton.android.pass.autofill.tavu.FakeTavuQuickCreator
 import proton.android.pass.test.MainDispatcherRule
 import proton.android.pass.totp.fakes.FakeGetTotpCodeFromUri
 
@@ -73,11 +74,14 @@ class AutofillAppViewModelTest {
 
     private lateinit var getItemById: FakeGetItemById
 
+    private lateinit var tavuQuickCreator: FakeTavuQuickCreator
+
     @Before
     fun setup() {
         updateAutofillItem = FakeUpdateAutofillItem()
         internalSettingsRepository = FakeInternalSettingsRepository()
         getItemById = FakeGetItemById()
+        tavuQuickCreator = FakeTavuQuickCreator()
 
         instance = AutofillAppViewModel(
             encryptionContextProvider = FakeEncryptionContextProvider(),
@@ -95,6 +99,7 @@ class AutofillAppViewModelTest {
             getItemById = getItemById,
             hasActiveAccount = FakeHasActiveAccount(),
             addOnePasswordHistoryEntryToUser = FakeAddOnePasswordHistoryEntryToUser(),
+            tavuQuickCreator = tavuQuickCreator,
             internalSettingsRepository = internalSettingsRepository,
             clock = Clock.System
         )
@@ -158,6 +163,74 @@ class AutofillAppViewModelTest {
         instance.onItemSelected(state = state, autofillItem = item, isSuggestion = false)
 
         assertThat(instance.stateFlow.value).isInstanceOf(AutofillAppEvent.ShowWarningDialog::class.java)
+    }
+
+    // TAVU: "Create new password" / "Hide my email" without a form
+
+    @Test
+    fun `quick create saves the login with the new password and fills it in`() = runTest {
+        val (item, initialState) = getInitialData("com.android.chrome")
+        val state = initialState.copy(tavuNewPassword = "new-password")
+        tavuQuickCreator.createdItem = item
+        getItemById.emit(
+            shareId = item.shareId(),
+            itemId = item.itemId(),
+            value = Result.success(buildTestItem(shareId = item.shareId(), itemId = item.itemId()))
+        )
+
+        instance.tavuQuickCreate(state)
+
+        assertThat(tavuQuickCreator.createdLogins).containsExactly(null to "new-password")
+        assertThat(tavuQuickCreator.createdAliases).isEmpty()
+        assertThat(instance.stateFlow.value).isNotInstanceOf(AutofillAppEvent.TavuQuickCreateFailed::class.java)
+    }
+
+    @Test
+    fun `quick create of an alias passes the suffix of the preview`() = runTest {
+        val (item, initialState) = getInitialData("com.android.chrome")
+        tavuQuickCreator.createdItem = item
+        getItemById.emit(
+            shareId = item.shareId(),
+            itemId = item.itemId(),
+            value = Result.success(buildTestItem(shareId = item.shareId(), itemId = item.itemId()))
+        )
+
+        instance.tavuQuickCreate(initialState.copy(tavuNewAlias = ".word123@passmail.net"))
+
+        assertThat(tavuQuickCreator.createdAliases).containsExactly(".word123@passmail.net")
+        assertThat(tavuQuickCreator.createdLogins).isEmpty()
+    }
+
+    @Test
+    fun `quick create of an alias without a preview lets the creator choose the suffix`() = runTest {
+        val (item, initialState) = getInitialData("com.android.chrome")
+        tavuQuickCreator.createdItem = item
+
+        instance.tavuQuickCreate(initialState.copy(tavuNewAlias = ""))
+
+        assertThat(tavuQuickCreator.createdAliases).containsExactly(null)
+    }
+
+    @Test
+    fun `quick create that fails falls back to a screen`() = runTest {
+        val (_, initialState) = getInitialData("com.android.chrome")
+        tavuQuickCreator.failure = IllegalStateException("offline")
+
+        instance.tavuQuickCreate(initialState.copy(tavuNewPassword = "new-password"))
+
+        assertThat(instance.stateFlow.value).isEqualTo(AutofillAppEvent.TavuQuickCreateFailed)
+    }
+
+    @Test
+    fun `quick create runs only once per screen`() = runTest {
+        val (item, initialState) = getInitialData("com.android.chrome")
+        tavuQuickCreator.createdItem = item
+        val state = initialState.copy(tavuNewPassword = "new-password")
+
+        instance.tavuQuickCreate(state)
+        instance.tavuQuickCreate(state)
+
+        assertThat(tavuQuickCreator.createdLogins).hasSize(1)
     }
 
     private fun buildTestItem(shareId: ShareId, itemId: ItemId): Item = Item(

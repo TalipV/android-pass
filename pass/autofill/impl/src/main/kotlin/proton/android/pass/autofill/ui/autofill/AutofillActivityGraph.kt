@@ -29,6 +29,8 @@ import proton.android.pass.autofill.extensions.isBrowser
 import proton.android.pass.autofill.extensions.toAutoFillItem
 import proton.android.pass.autofill.extensions.toAutofillItem
 import proton.android.pass.autofill.heuristics.NodeCluster
+import proton.android.pass.autofill.tavu.TavuQuickCreateNavItem
+import proton.android.pass.autofill.tavu.tavuQuickCreateGraph
 import proton.android.pass.autofill.ui.autofill.AutofillEvent.AutofillItemSelected
 import proton.android.pass.common.api.None
 import proton.android.pass.common.api.some
@@ -129,6 +131,9 @@ sealed interface AutofillEvent {
 
     // TAVU: "Create login" of "Create new password" was closed without saving
     data object TavuNewPasswordAbandoned : AutofillEvent
+
+    // TAVU: "Hide my email" / "Create new password" can create their item now (vault unlocked)
+    data object TavuQuickCreate : AutofillEvent
 }
 
 @Suppress("LongParameterList", "LongMethod", "ComplexMethod", "ThrowsCount")
@@ -160,9 +165,9 @@ internal fun NavGraphBuilder.autofillActivityGraph(
                     selectedAutofillItem != null ->
                         onEvent(AutofillEvent.AutofillSuggestionSelected(selectedAutofillItem))
 
-                    // TAVU: "Create new password" goes straight to creating the login
-                    autofillAppState.tavuNewPassword != null -> dismissBottomSheet {
-                        appNavigator.navigate(CreateLoginNavItem, CreateLoginNavItem.createNavRoute())
+                    // TAVU: "Hide my email" / "Create new password" create their item right away
+                    autofillAppState.tavuQuickCreate -> dismissBottomSheet {
+                        appNavigator.navigate(TavuQuickCreateNavItem)
                     }
 
                     else -> dismissBottomSheet { appNavigator.navigate(SelectItem) }
@@ -184,6 +189,7 @@ internal fun NavGraphBuilder.autofillActivityGraph(
             }
         }
     )
+    tavuQuickCreateGraph(onShown = { onEvent(AutofillEvent.TavuQuickCreate) }) // TAVU
     selectItemGraph(
         state = autofillAppState.toSelectItemState(),
         onScreenShown = { onEvent(AutofillEvent.SelectItemScreenShown) },
