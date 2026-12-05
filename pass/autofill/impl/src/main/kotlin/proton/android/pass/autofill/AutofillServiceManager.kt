@@ -305,8 +305,11 @@ class AutofillServiceManager @Inject constructor(
     private fun tavuWantsNewPassword(autofillData: AutofillData): Boolean =
         when (val cluster = autofillData.assistInfo.cluster) {
             // not on change-password forms (a current password next to it): there the login exists already
-            is NodeCluster.Login, is NodeCluster.SignUp -> cluster.fields().any { it.isNewPassword } &&
+            is NodeCluster.Login -> cluster.fields().any { it.isNewPassword } &&
                 cluster.fields().none { it.type == FieldType.Password && !it.isNewPassword }
+            // the second password field is the repetition, which sites often leave unmarked (REWE);
+            // on a change-password form the first one is the current password, which is not new
+            is NodeCluster.SignUp -> cluster.password.isNewPassword
             else -> false
         }
 

@@ -151,6 +151,12 @@ Proton Pass"; they are kept even if the registration is not finished (user decis
   autofill value (browsers put the input there, so the email was missing before).
 - Strings `tavu_autofill_use_my_email`, `tavu_autofill_hide_my_email`, `tavu_autofill_saved`.
 
+Since 1.43.0.9 "Create new password" is also offered on sign-up forms whose repeat field is not
+marked as new (e.g. REWE: only the first field has autocomplete="new-password"). Before, the unmarked
+repeat field was taken for a current password, as on a change-password form. Now a sign-up form needs
+only its first password field marked as new; a change-password form has the current password first.
+- `AutofillServiceManager.kt`: `tavuWantsNewPassword`.
+
 Sections 7 and 8 as described since 1.43.0.6, after a review of 1.43.0.4/5 found: login forms with a
 password field marked as new got no password; "the keyword that ends last" retyped combined fields
 ("Email or phone", "Vor- und Nachname", "Straße, Hausnr."); sub-screens of "Create login" cancelled the
