@@ -23,6 +23,7 @@ import android.content.Context
 import android.service.autofill.FillContext
 import android.service.autofill.SaveCallback
 import android.service.autofill.SaveRequest
+import android.widget.Toast
 import me.proton.core.util.kotlin.orEmpty
 import proton.android.pass.autofill.Utils.getApplicationPackageName
 import proton.android.pass.autofill.Utils.getWindowNodes
@@ -36,6 +37,7 @@ import proton.android.pass.autofill.extensions.verifyBrowser
 import proton.android.pass.autofill.heuristics.NodeExtractor
 import proton.android.pass.autofill.heuristics.findChildById
 import proton.android.pass.autofill.service.R
+import proton.android.pass.autofill.tavu.TavuRecentLogins
 import proton.android.pass.autofill.ui.autosave.AutoSaveActivity
 import proton.android.pass.autofill.ui.autosave.LinkedAppInfo
 import proton.android.pass.common.api.None
@@ -161,6 +163,15 @@ object AutoSaveHandler {
                 SaveInformation(SaveItemType.Password(passwordValue))
             }
             else -> return
+        }
+
+        // TAVU: "New PW" / "PW with options" saved this login already
+        if (passwordValue.isNotBlank() &&
+            TavuRecentLogins.contains(infoUrl.value(), packageName, passwordValue)
+        ) {
+            PassLogger.i(TAG, "TAVU: login was just saved, not offering to save it again")
+            Toast.makeText(context, R.string.tavu_autofill_already_saved, Toast.LENGTH_SHORT).show()
+            return
         }
 
         val linkedAppInfo = if (isVerifiedBrowser) {

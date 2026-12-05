@@ -25,6 +25,7 @@ import proton.android.pass.autofill.DatasetBuilderOptions
 import proton.android.pass.autofill.DatasetUtils
 import proton.android.pass.autofill.entities.AutofillAppState
 import proton.android.pass.autofill.entities.AutofillData
+import proton.android.pass.autofill.entities.AutofillItem
 import proton.android.pass.autofill.entities.AutofillMappings
 import proton.android.pass.autofill.extensions.isTrustedAutofillPackage
 import proton.android.pass.autofill.heuristics.ItemFieldMapper
@@ -167,6 +168,13 @@ internal class TavuQuickCreateViewModel @Inject constructor(
                 )
             )
             val mappings = encryptionContextProvider.withEncryptionContext {
+                if (newPassword && item is AutofillItem.Login) {
+                    TavuRecentLogins.remember(
+                        url = data.assistInfo.url.value(),
+                        packageName = data.packageInfo.packageName.value,
+                        password = item.password?.let { decrypt(it) }.orEmpty()
+                    )
+                }
                 ItemFieldMapper.mapFields(
                     encryptionContext = this,
                     autofillItem = item,

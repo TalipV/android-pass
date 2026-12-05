@@ -5,5 +5,6 @@
     <string name="tavu_autofill_use_my_email">Meine E-Mail</string>
     <string name="tavu_autofill_password_options">PW mit Optionen</string>
     <string name="tavu_autofill_hide_my_email">E-Mail verbergen</string>
+    <string name="tavu_autofill_already_saved">Schon in Proton Pass gespeichert</string>
     <string name="tavu_autofill_saved">In Proton Pass gespeichert</string>
 </resources>

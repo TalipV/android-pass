@@ -39,6 +39,7 @@ import proton.android.pass.autofill.AutofillTriggerSource
 import proton.android.pass.autofill.CopyTotpAfterAutofill
 import proton.android.pass.autofill.entities.AutofillAppState
 import proton.android.pass.autofill.entities.AutofillItem
+import proton.android.pass.autofill.tavu.TavuRecentLogins
 import proton.android.pass.autofill.entities.AutofillMappings
 import proton.android.pass.autofill.extensions.isBrowser
 import proton.android.pass.autofill.extensions.isTrustedAutofillPackage
@@ -310,6 +311,15 @@ class AutofillAppViewModel @Inject constructor(
         }
 
         return encryptionContextProvider.withEncryptionContext {
+            // TAVU: a login just saved for "New PW" / "PW with options" must not be offered for saving again
+            if (autofillAppState.tavuNewPassword != null && autofillItem is AutofillItem.Login) {
+                val data = autofillAppState.autofillData
+                TavuRecentLogins.remember(
+                    url = data.assistInfo.url.value(),
+                    packageName = data.packageInfo.packageName.value,
+                    password = autofillItem.password?.let { decrypt(it) }.orEmpty()
+                )
+            }
             ItemFieldMapper.mapFields(
                 encryptionContext = this@withEncryptionContext,
                 autofillItem = autofillItem,

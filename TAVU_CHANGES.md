@@ -169,6 +169,15 @@ E-Mail", "Hide my email" / "E-Mail verbergen", "New PW" / "Neues PW".
 - Strings `tavu_autofill_password_options`; shorter `tavu_autofill_new_password`,
   `tavu_autofill_use_my_email`.
 
+Since 1.43.0.10 a login saved by "New PW" or "PW with options" is not saved a second time when the
+page is sent. Android still asks to save it (on REWE as "update"), and saving opened "Create login"
+again, which made a duplicate. Now the save request is dropped with the toast "Schon in Proton Pass
+gespeichert" when its site and password match a login saved this way in the last hour. Kept in memory
+only (site and a SHA-256 hash of the password), so it is gone when Android ends the app.
+- `tavu/TavuRecentLogins.kt` (new). `AutofillAppViewModel.kt` (`getMappings`) and
+  `tavu/TavuQuickCreateNoUiActivity.kt` remember the login; `AutoSaveHandler.kt` checks it.
+- String `tavu_autofill_already_saved`. Test `tavu/TavuRecentLoginsTest.kt`.
+
 Sections 7 and 8 as described since 1.43.0.6, after a review of 1.43.0.4/5 found: login forms with a
 password field marked as new got no password; "the keyword that ends last" retyped combined fields
 ("Email or phone", "Vor- und Nachname", "Straße, Hausnr."); sub-screens of "Create login" cancelled the
