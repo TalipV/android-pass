@@ -66,7 +66,9 @@ jobs:
           else
             echo "::warning::No signing secrets available; this APK is signed with the debug keystore."
           fi
-          ./gradlew :app:assemblePlayProdRelease -PtavuBuildNumber=${{ github.run_number }} -PdisableSentryUpload=true --stacktrace
+          # R8 (minify) takes most of the build; gradle.properties gives the daemon only 5 GB, the
+          # runner has 16 GB
+          ./gradlew -Dorg.gradle.jvmargs="-Xms2g -Xmx11g -XX:+UseG1GC -Dfile.encoding=UTF-8"             :app:assemblePlayProdRelease -PtavuBuildNumber=${{ github.run_number }} -PdisableSentryUpload=true --stacktrace
 
       - name: Collect APK
         run: |

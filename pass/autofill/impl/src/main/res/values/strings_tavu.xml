@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- TAVU: own strings of the autofill module -->
 <resources>
-    <string name="tavu_autofill_new_password">Create new password</string>
-    <string name="tavu_autofill_use_my_email">Use my email</string>
+    <string name="tavu_autofill_new_password">New PW</string>
+    <string name="tavu_autofill_use_my_email">My email</string>
+    <string name="tavu_autofill_password_options">PW with options</string>
     <string name="tavu_autofill_hide_my_email">Hide my email</string>
     <string name="tavu_autofill_saved">Saved in Proton Pass</string>
 </resources>

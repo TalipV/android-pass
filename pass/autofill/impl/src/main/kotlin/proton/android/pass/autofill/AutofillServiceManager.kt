@@ -398,6 +398,16 @@ class AutofillServiceManager @Inject constructor(
                         )
                     )
                 )
+                add(
+                    tavuDataset(
+                        id = "TavuPasswordOptions",
+                        title = context.getString(R.string.tavu_autofill_password_options),
+                        subtitle = null,
+                        spec = spec(size),
+                        autofillData = autofillData,
+                        pendingIntent = PendingIntentUtils.getTavuPasswordOptionsPendingIntent(context, autofillData)
+                    )
+                )
             }
         }
     }

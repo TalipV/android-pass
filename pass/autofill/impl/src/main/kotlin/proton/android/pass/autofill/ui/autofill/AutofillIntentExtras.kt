@@ -82,7 +82,12 @@ object AutofillIntentExtras {
     // TAVU: the user chose "Hide my email"; the value is the suffix the preview showed ("" if none)
     private const val ARG_TAVU_NEW_ALIAS = "arg_tavu_new_alias"
 
+    // TAVU: the user chose "PW with options": the generator dialog opens first
+    private const val ARG_TAVU_PASSWORD_OPTIONS = "arg_tavu_password_options"
+
     fun tavuWantsNewPassword(contentBundle: Bundle): Boolean = contentBundle.getBoolean(ARG_TAVU_NEW_PASSWORD)
+
+    fun tavuWantsPasswordOptions(contentBundle: Bundle): Boolean = contentBundle.getBoolean(ARG_TAVU_PASSWORD_OPTIONS)
 
     /** TAVU: null unless the user chose "Hide my email". */
     fun tavuNewAlias(contentBundle: Bundle): String? = contentBundle.getString(ARG_TAVU_NEW_ALIAS)
@@ -91,12 +96,14 @@ object AutofillIntentExtras {
         data: AutofillData,
         autofillItem: Option<AutofillItem> = None,
         tavuNewPassword: Boolean = false,
-        tavuNewAlias: String? = null
+        tavuNewAlias: String? = null,
+        tavuPasswordOptions: Boolean = false
     ): Bundle {
         val extras = Bundle()
         val contentBundle = getContentBundle(data, autofillItem)
         if (tavuNewPassword) contentBundle.putBoolean(ARG_TAVU_NEW_PASSWORD, true)
         if (tavuNewAlias != null) contentBundle.putString(ARG_TAVU_NEW_ALIAS, tavuNewAlias)
+        if (tavuPasswordOptions) contentBundle.putBoolean(ARG_TAVU_PASSWORD_OPTIONS, true)
 
         extras.putBundle(ARG_EXTRAS_BUNDLE, contentBundle)
 

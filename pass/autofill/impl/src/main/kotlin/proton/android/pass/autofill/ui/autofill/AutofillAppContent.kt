@@ -20,6 +20,8 @@ package proton.android.pass.autofill.ui.autofill
 
 import proton.android.pass.autofill.tavu.TavuQuickCreateNavItem
 import proton.android.pass.features.itemcreate.login.CreateLoginNavItem
+import proton.android.pass.features.password.GeneratePasswordBottomsheet
+import proton.android.pass.features.password.GeneratePasswordBottomsheetModeValue
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.ModalBottomSheetValue
@@ -177,7 +179,23 @@ internal fun AutofillAppContent(
                         }
                         is AutofillEvent.ItemCopied -> viewModel.onItemCopied(it.kind)
                         AutofillEvent.TavuNewPasswordAbandoned -> viewModel.tavuKeepInHistory(autofillAppState)
-                        AutofillEvent.TavuQuickCreate -> viewModel.tavuQuickCreate(autofillAppState)
+                        // TAVU: "PW with options" goes to "Create login" and opens the generator there
+                        AutofillEvent.TavuQuickCreate -> if (autofillAppState.tavuPasswordOptions) {
+                            appNavigator.navigate(
+                                destination = CreateLoginNavItem,
+                                route = CreateLoginNavItem.createNavRoute(),
+                                backDestination = TavuQuickCreateNavItem,
+                                force = true
+                            )
+                            appNavigator.navigate(
+                                destination = GeneratePasswordBottomsheet,
+                                route = GeneratePasswordBottomsheet.buildRoute(
+                                    mode = GeneratePasswordBottomsheetModeValue.CancelConfirm
+                                )
+                            )
+                        } else {
+                            viewModel.tavuQuickCreate(autofillAppState)
+                        }
                         AutofillEvent.SelectItemScreenShown -> {
                             viewModel.onSelectItemScreenShown(
                                 state = autofillAppState

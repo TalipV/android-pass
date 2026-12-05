@@ -42,9 +42,14 @@ internal data class AutofillAppState(
     // TAVU: generated password for "Create new password", null otherwise
     internal val tavuNewPassword: String? = null,
     // TAVU: "Hide my email": the suffix the preview showed ("" if none), null otherwise
-    internal val tavuNewAlias: String? = null
+    internal val tavuNewAlias: String? = null,
+    // TAVU: "PW with options": "Create login" with the generator dialog instead of saving right away
+    internal val tavuPasswordOptions: Boolean = false
 ) {
-    /** TAVU: "Hide my email" or "Create new password" create their item without a form. */
+    /**
+     * TAVU: "Hide my email" or "Create new password" create their item without a form; both start on
+     * the quick-create screen, which "PW with options" also passes through.
+     */
     internal val tavuQuickCreate: Boolean
         get() = tavuNewPassword != null || tavuNewAlias != null
 

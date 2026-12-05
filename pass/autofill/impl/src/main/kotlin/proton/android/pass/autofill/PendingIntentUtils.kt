@@ -75,6 +75,20 @@ object PendingIntentUtils {
         autofillPendingIntentFlags
     )
 
+    /** TAVU: "PW with options" always needs a screen (the generator dialog and "Create login"). */
+    internal fun getTavuPasswordOptionsPendingIntent(context: Context, autofillData: AutofillData): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            SuggestionCounter.next(),
+            AutofillActivity.newIntent(
+                context = context,
+                data = autofillData,
+                tavuNewPassword = true,
+                tavuPasswordOptions = true
+            ),
+            autofillPendingIntentFlags
+        )
+
     internal fun getSuggestionPendingIntent(
         context: Context,
         autofillData: AutofillData,

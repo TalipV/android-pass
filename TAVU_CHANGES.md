@@ -157,6 +157,20 @@ repeat field was taken for a current password, as on a change-password form. Now
 only its first password field marked as new; a change-password form has the current password first.
 - `AutofillServiceManager.kt`: `tavuWantsNewPassword`.
 
+Also since 1.43.0.9: a fourth entry "PW with options" ("PW mit Optionen") next to "New PW". It opens
+"Create login" (prefilled as in section 8) with the password generator dialog on top, so length and
+characters can be chosen for this one password; the login is saved with "Create login"'s button.
+The entries are shorter, as the inline bar above the keyboard has little room: "My email" / "Meine
+E-Mail", "Hide my email" / "E-Mail verbergen", "New PW" / "Neues PW".
+- `AutofillServiceManager.kt`, `PendingIntentUtils.kt` (`getTavuPasswordOptionsPendingIntent`),
+  `AutofillIntentExtras.kt`, `AutofillActivity.kt`, `AutofillActivityViewModel.kt`,
+  `entities/AutofillAppState.kt`: `tavuPasswordOptions`. `AutofillAppContent.kt`: goes from the
+  quick-create screen (now without history) to "Create login" and the generator.
+- Strings `tavu_autofill_password_options`; shorter `tavu_autofill_new_password`,
+  `tavu_autofill_use_my_email`.
+
+CI: the Gradle daemon gets 11 GB instead of 5 GB, as R8 took about 43 of 54 minutes.
+
 Sections 7 and 8 as described since 1.43.0.6, after a review of 1.43.0.4/5 found: login forms with a
 password field marked as new got no password; "the keyword that ends last" retyped combined fields
 ("Email or phone", "Vor- und Nachname", "Straße, Hausnr."); sub-screens of "Create login" cancelled the
