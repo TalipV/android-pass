@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TAVU: own strings of the item-create module -->
+<resources>
+    <string name="tavu_copied">Copied</string>
+    <string name="tavu_copy">Copy</string>
+</resources>

@@ -43,16 +43,15 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.FloatingActionButton
 import androidx.compose.material.Icon
 import androidx.compose.material.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -64,6 +63,7 @@ import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentSet
 import proton.android.pass.common.api.None
+import proton.android.pass.commonuimodels.api.ItemTypeUiState
 import proton.android.pass.common.api.Option
 import proton.android.pass.common.api.Some
 import proton.android.pass.common.api.toOption
@@ -89,7 +89,6 @@ import proton.android.pass.composecomponents.impl.item.ItemsListPaging
 import proton.android.pass.composecomponents.impl.item.header.ItemCount
 import proton.android.pass.composecomponents.impl.item.header.ItemListHeader
 import proton.android.pass.composecomponents.impl.item.header.SortingButton
-import proton.android.pass.composecomponents.impl.item.icon.ThreeDotsMenuButton
 import proton.android.pass.composecomponents.impl.pinning.PinCarousel
 import proton.android.pass.composecomponents.impl.topbar.CollapsibleSearchTopBar
 import proton.android.pass.composecomponents.impl.topbar.iconbutton.ArrowBackIconButton
@@ -97,7 +96,6 @@ import proton.android.pass.domain.ItemId
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.Vault
 import proton.android.pass.features.home.HomeContentTestTag.DRAWER_ICON_TEST_TAG
-import proton.android.pass.searchoptions.api.SearchFilterType
 import proton.android.pass.searchoptions.api.VaultSelectionOption
 import me.proton.core.presentation.R as CoreR
 import proton.android.pass.composecomponents.impl.R as ComponentsR
@@ -123,11 +121,6 @@ internal fun HomeContent(
         remember(uiState.pinningUiState.inPinningMode, uiState.searchUiState.inSearchMode) {
             uiState.pinningUiState.inPinningMode || uiState.searchUiState.inSearchMode
         }
-    val firstItemVisible by remember {
-        derivedStateOf {
-            scrollableState.firstVisibleItemIndex <= 1
-        }
-    }
     val flingSpec = rememberSplineBasedDecay<Float>()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         snapAnimationSpec = spring(),
@@ -141,6 +134,25 @@ internal fun HomeContent(
         modifier = modifier
             .statusBarsPadding()
             .nestedScroll(barScrollConnection),
+        // TAVU: "+" as a floating button on the item list instead of in the bottom bar
+        floatingActionButton = {
+            if (uiState.isTopBarAvailable &&
+                !isTrashMode &&
+                !uiState.pinningUiState.inPinningMode &&
+                !uiState.homeListUiState.selectionState.isInSelectMode
+            ) {
+                FloatingActionButton(
+                    backgroundColor = PassTheme.colors.interactionNormMajor2,
+                    contentColor = PassTheme.colors.textInvert,
+                    onClick = { onEvent(HomeUiEvent.AddItemClick(None, ItemTypeUiState.Unknown)) }
+                ) {
+                    Icon(
+                        painter = painterResource(CoreR.drawable.ic_proton_plus),
+                        contentDescription = stringResource(ComponentsR.string.bottom_bar_add_item_icon_content_description)
+                    )
+                }
+            }
+        },
         topBar = {
             val placeholderText = if (uiState.pinningUiState.inPinningMode) {
                 stringResource(R.string.search_topbar_placeholder_pinning)
@@ -304,6 +316,12 @@ internal fun HomeContent(
                 when (state) {
                     HomeHeaderState.Normal -> {
                         Column {
+                            // TAVU: the item types (All, Login, Alias, ...) also outside the search
+                            ItemTypeFilterList(
+                                selected = uiState.homeListUiState.searchFilterType,
+                                itemTypeCount = uiState.searchUiState.itemTypeCount,
+                                onItemTypeClick = { onEvent(HomeUiEvent.ItemTypeSelected(it)) }
+                            )
                             PinCarousel(
                                 modifier = Modifier.height(48.dp),
                                 list = uiState.pinningUiState.unFilteredItems,
@@ -319,7 +337,8 @@ internal fun HomeContent(
 
                     HomeHeaderState.SearchOrPinning -> {
                         Column {
-                            if (firstItemVisible) {
+                            // TAVU: always shown, also when the list is scrolled
+                            run {
                                 val itemTypeCount = if (uiState.pinningUiState.inPinningMode) {
                                     uiState.pinningUiState.itemTypeCount
                                 } else {
@@ -554,19 +573,8 @@ private fun HomeTopBarActions(uiState: HomeUiState, onEvent: (HomeUiEvent) -> Un
                 UpgradeIcon(onUpgradeClick = { onEvent(HomeUiEvent.OnUpgradeClick) })
             }
         }
-
-        val (backgroundColor, iconColor) =
-            if (uiState.homeListUiState.searchFilterType != SearchFilterType.All) {
-                PassTheme.colors.interactionNormMajor2 to PassTheme.colors.textInvert
-            } else {
-                Color.Transparent to PassTheme.colors.textWeak
-            }
-        ThreeDotsMenuButton(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(backgroundColor),
-            dotsColor = iconColor
-        ) { onEvent(HomeUiEvent.ActionsClick) }
+        // TAVU: no "..." menu (show / sort by / reset filters): the item types are always shown above the
+        // list and sorting has its own button there
     }
 }
 

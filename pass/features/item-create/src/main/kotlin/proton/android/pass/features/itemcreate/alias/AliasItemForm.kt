@@ -178,7 +178,8 @@ internal fun AliasItemForm(
                 }
             }
 
-            item {
+            // TAVU: no "Forward to" with only one mailbox
+            if (!aliasItemFormState.aliasOptions.tavuHidesMailboxes(aliasItemFormState.selectedMailboxes)) item {
                 MailboxSection(
                     modifier = Modifier.padding(vertical = Spacing.extraSmall),
                     isBottomSheet = false,

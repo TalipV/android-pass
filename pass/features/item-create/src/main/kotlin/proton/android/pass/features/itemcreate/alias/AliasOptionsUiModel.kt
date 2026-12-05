@@ -27,6 +27,12 @@ data class AliasOptionsUiModel(
     val suffixes: List<AliasSuffixUiModel>,
     val mailboxes: List<AliasMailboxUiModel>
 ) : Parcelable {
+    /**
+     * TAVU: "Forward to" is hidden when there is only one mailbox and the alias forwards to it anyway.
+     */
+    fun tavuHidesMailboxes(selectedMailboxes: Collection<AliasMailboxUiModel>): Boolean =
+        mailboxes.size == 1 && selectedMailboxes.all { it.id == mailboxes.first().id }
+
     constructor(aliasOptions: AliasOptions) : this(
         suffixes = aliasOptions.suffixes.map(::AliasSuffixUiModel),
         mailboxes = aliasOptions.mailboxes.map(::AliasMailboxUiModel)

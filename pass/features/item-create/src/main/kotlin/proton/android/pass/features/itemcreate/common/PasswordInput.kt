@@ -46,6 +46,9 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -91,6 +94,7 @@ import proton.android.pass.composecomponents.impl.icon.PassPasswordStrengthIcon
 import proton.android.pass.composecomponents.impl.item.PassPasswordChecksList
 import proton.android.pass.composecomponents.impl.labels.PassPasswordStrengthLabel
 import proton.android.pass.features.itemcreate.R
+import proton.android.pass.features.itemcreate.tavu.rememberTavuCopy
 import proton.android.pass.features.itemcreate.login.PASSWORD_CONCEALED_LENGTH
 import proton.android.pass.features.itemcreate.login.PasswordInputPreviewParams
 import proton.android.pass.features.itemcreate.login.PasswordInputPreviewProvider
@@ -285,10 +289,23 @@ private fun PasswordTextField(
         }
     }
 
+    val tavuCopy = rememberTavuCopy()
     val trailingIcon: @Composable (() -> Unit)? = if (value is UIHiddenState.Revealed &&
         textFieldState.text.isNotEmpty()
     ) {
-        { SmallCrossIconButton { textFieldState.clearText() } }
+        {
+            // TAVU: copy the password (e.g. a generated one before the login is saved)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { tavuCopy(textFieldState.text.toString(), true) }) {
+                    Icon(
+                        painter = painterResource(me.proton.core.presentation.R.drawable.ic_proton_squares),
+                        contentDescription = stringResource(R.string.tavu_copy),
+                        tint = PassTheme.colors.textHint
+                    )
+                }
+                SmallCrossIconButton { textFieldState.clearText() }
+            }
+        }
     } else null
 
     Column(modifier = modifier, verticalArrangement = Arrangement.Center) {

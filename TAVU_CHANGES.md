@@ -182,3 +182,24 @@ Sections 7 and 8 as described since 1.43.0.6, after a review of 1.43.0.4/5 found
 password field marked as new got no password; "the keyword that ends last" retyped combined fields
 ("Email or phone", "Vor- und Nachname", "Straße, Hausnr."); sub-screens of "Create login" cancelled the
 whole flow; the debug dumps were moved to external storage (back in the private cache now).
+
+## 10. App: item list, copying, aliases (since 1.43.0.11)
+
+- Item list: the "+" is a round floating button at the bottom right instead of an entry in the
+  bottom bar (which keeps Items, Pass Monitor, Profile). Not shown in the trash, in "see all pinned"
+  and while items are selected. It opens the usual choice of item type.
+  `compose-components/.../bottombar/PassHomeBottomBar.kt`, `features/home/.../HomeContent.kt`.
+- Item list: the item types (All, Login, Alias, ...) are always shown above the list, not only while
+  searching, and no longer hidden when the list is scrolled. `HomeContent.kt`.
+- Item list: no "..." menu (show / sort by / reset filters) next to the search field, which now
+  reaches the right edge. Sorting keeps its own button above the list. `HomeContent.kt`
+  (`HomeTopBarActions`).
+- Login create / edit: a copy button next to the "x" of the password field while the password is
+  shown, e.g. for a generated password before the login is saved. Copied through Pass's clipboard
+  manager (marked sensitive, cleared as set in the settings), with the toast "Kopiert".
+  `features/item-create/.../common/PasswordInput.kt`, `tavu/TavuCopy.kt` (new).
+- Alias create: tapping "You are about to create" copies the alias. `alias/AliasToBeCreated.kt`.
+- Alias create / edit: no "Forward to" when there is only one mailbox (the alias forwards to it
+  anyway). `alias/AliasOptionsUiModel.kt` (`tavuHidesMailboxes`), `alias/AliasItemForm.kt`,
+  `alias/bottomsheet/CreateAliasBottomSheetContent.kt`.
+- Strings `tavu_copied`, `tavu_copy` (item-create).

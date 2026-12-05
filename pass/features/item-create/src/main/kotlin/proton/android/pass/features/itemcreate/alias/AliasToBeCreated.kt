@@ -19,6 +19,7 @@
 package proton.android.pass.features.itemcreate.alias
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +40,7 @@ import proton.android.pass.commonui.api.ThemePairPreviewProvider
 import proton.android.pass.composecomponents.impl.container.roundedContainerNorm
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldLabel
 import proton.android.pass.features.itemcreate.R
+import proton.android.pass.features.itemcreate.tavu.rememberTavuCopy
 
 @Composable
 fun AliasToBeCreated(
@@ -47,10 +49,15 @@ fun AliasToBeCreated(
     suffix: AliasSuffixUiModel?,
     isError: Boolean = false
 ) {
+    val tavuCopy = rememberTavuCopy()
     Row(
         modifier = modifier
             .roundedContainerNorm()
             .background(PassTheme.colors.backgroundNorm)
+            // TAVU: tap to copy the alias
+            .clickable(enabled = suffix != null && prefix.isNotBlank()) {
+                tavuCopy(prefix + suffix?.suffix.orEmpty(), false)
+            }
             .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)

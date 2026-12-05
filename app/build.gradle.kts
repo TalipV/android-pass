@@ -159,7 +159,7 @@ val appVersionName: String = "1.43.0"
 
 // TAVU: own counter on top of the upstream version (1.43.0 -> 1.43.0.1, 1.43.0.2, ...). Raise it with
 // every change to the app; reset it to 1 when a new upstream release is merged.
-val tavuVersion = 10
+val tavuVersion = 11
 
 // TAVU: CI passes -PtavuBuildNumber=<run number>, so every build installs as an update. It is added
 // (not multiplied as in the Calendar and Mail forks), because the upstream code is already large;

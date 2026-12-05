@@ -129,7 +129,8 @@ internal fun CreateAliasBottomSheetContent(
                 )
             }
         }
-        MailboxSection(
+        // TAVU: no "Forward to" with only one mailbox
+        if (!aliasItemFormState.aliasOptions.tavuHidesMailboxes(aliasItemFormState.selectedMailboxes)) MailboxSection(
             isBottomSheet = true,
             selectedMailboxes = aliasItemFormState.selectedMailboxes.toImmutableList(),
             isCreateMode = false,

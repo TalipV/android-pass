@@ -127,19 +127,7 @@ fun HomeBottomBarContent(
                 }
             )
 
-            BottomNavigationItem(
-                modifier = Modifier.padding(bottom = bottomPadding),
-                selected = selection == BottomBarSelection.ItemCreate,
-                selectedContentColor = PassTheme.colors.interactionNormMajor2,
-                unselectedContentColor = PassTheme.colors.textNorm,
-                onClick = { onEvent(HomeBottomBarEvent.OnNewItemSelected) },
-                icon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_proton_plus),
-                        contentDescription = stringResource(CompR.string.bottom_bar_add_item_icon_content_description)
-                    )
-                }
-            )
+            // TAVU: no "+" here; the item list has a floating "+" button instead
 
             BottomNavigationItem(
                 modifier = Modifier.padding(bottom = bottomPadding),
@@ -180,19 +168,7 @@ fun HomeBottomBarContent(
                 }
             )
 
-            BottomNavigationItem(
-                modifier = Modifier.padding(bottom = bottomPadding),
-                selected = selection == BottomBarSelection.ItemCreate,
-                selectedContentColor = PassTheme.colors.interactionNormMajor2,
-                unselectedContentColor = PassTheme.colors.textNorm,
-                onClick = { onEvent(HomeBottomBarEvent.OnNewItemSelected) },
-                icon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_proton_plus),
-                        contentDescription = stringResource(CompR.string.bottom_bar_add_item_icon_content_description)
-                    )
-                }
-            )
+            // TAVU: no "+" here; the item list has a floating "+" button instead
 
             BottomNavigationItem(
                 modifier = Modifier.padding(bottom = bottomPadding),
