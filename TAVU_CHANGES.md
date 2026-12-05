@@ -169,7 +169,8 @@ E-Mail", "Hide my email" / "E-Mail verbergen", "New PW" / "Neues PW".
 - Strings `tavu_autofill_password_options`; shorter `tavu_autofill_new_password`,
   `tavu_autofill_use_my_email`.
 
-CI: the Gradle daemon gets 11 GB instead of 5 GB, as R8 took about 43 of 54 minutes.
+CI: the Gradle daemon gets 9 GB instead of 5 GB, as R8 took about 43 of 54 minutes; the Kotlin daemon
+3 GB (it takes the Gradle heap otherwise, and 11 GB twice killed the 16 GB runner).
 
 Sections 7 and 8 as described since 1.43.0.6, after a review of 1.43.0.4/5 found: login forms with a
 password field marked as new got no password; "the keyword that ends last" retyped combined fields

@@ -67,8 +67,9 @@ jobs:
             echo "::warning::No signing secrets available; this APK is signed with the debug keystore."
           fi
           # R8 (minify) takes most of the build; gradle.properties gives the daemon only 5 GB, the
-          # runner has 16 GB
-          ./gradlew -Dorg.gradle.jvmargs="-Xms2g -Xmx11g -XX:+UseG1GC -Dfile.encoding=UTF-8"             :app:assemblePlayProdRelease -PtavuBuildNumber=${{ github.run_number }} -PdisableSentryUpload=true --stacktrace
+          # runner has 16 GB. The Kotlin daemon would take the same heap again (11 GB + 11 GB killed
+          # the runner), so it gets its own, smaller limit.
+          ./gradlew -Dorg.gradle.jvmargs="-Xms2g -Xmx9g -XX:+UseG1GC -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx3g             :app:assemblePlayProdRelease -PtavuBuildNumber=${{ github.run_number }} -PdisableSentryUpload=true --stacktrace
 
       - name: Collect APK
         run: |
