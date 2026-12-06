@@ -144,8 +144,8 @@ private fun getHighlightedFields(
     var annotatedSlNote: AnnotatedString? = null
     val annotatedBodyFields: MutableList<AnnotatedString> = mutableListOf()
     if (highlight.isNotBlank()) {
-        title.highlight(highlight, highlightColor)?.let { annotatedTitle = it }
-        aliasEmail.highlight(highlight, highlightColor)?.let { annotatedAliasEmail = it }
+        title.tavuHighlightFull(highlight, highlightColor) /* TAVU: not cut */?.let { annotatedTitle = it }
+        aliasEmail.tavuHighlightFull(highlight, highlightColor) /* TAVU: not cut */?.let { annotatedAliasEmail = it }
         note.replace("\n", " ").highlight(highlight, highlightColor)?.let { annotatedNote = it }
         bodyFields.forEach { field ->
             field.highlight(highlight, highlightColor)?.let { annotatedBodyFields.add(it) }

@@ -203,3 +203,13 @@ whole flow; the debug dumps were moved to external storage (back in the private 
   anyway). `alias/AliasOptionsUiModel.kt` (`tavuHidesMailboxes`), `alias/AliasItemForm.kt`,
   `alias/bottomsheet/CreateAliasBottomSheetContent.kt`.
 - Strings `tavu_copied`, `tavu_copy` (item-create).
+- Search results (since 1.43.0.12): titles, emails, usernames, websites, alias addresses, card
+  holders and identity names are shown whole with the match in bold. Upstream cut them to 10
+  characters around the match ("...e Custom: Signing"), and the login icon took its letters from that
+  ("...N"). Notes and custom fields are still cut. `compose-components/.../item/ItemRowTextExt.kt`
+  (`tavuHighlightFull`), the rows in `item/*Row.kt`; test `TavuHighlightFullTest.kt`.
+- Duplicating an item (since 1.43.0.12): the copy is filled from the original only once. The screen
+  filled it again whenever it came back (e.g. after adding an attachment), which reset every edit.
+  `duplicateContents` in `CreateLoginViewModel.kt`, `CreateNoteViewModel.kt`,
+  `CreateCreditCardViewModel.kt`, `CreateIdentityViewModel.kt`, `CreateCustomItemViewModel.kt`
+  (`tavuHasDuplicated`).

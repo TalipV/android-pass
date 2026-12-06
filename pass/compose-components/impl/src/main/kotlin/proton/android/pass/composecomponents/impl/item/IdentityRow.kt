@@ -138,8 +138,8 @@ private fun getHighlightedFields(
     val annotatedFields: MutableList<AnnotatedString> = mutableListOf()
 
     if (highlight.isNotBlank()) {
-        title.highlight(highlight, highlightColor)?.let { annotatedTitle = it }
-        nameAndEmail.highlight(highlight, highlightColor)?.let { annotatedFullNameEmail = it }
+        title.tavuHighlightFull(highlight, highlightColor) /* TAVU: not cut */?.let { annotatedTitle = it }
+        nameAndEmail.tavuHighlightFull(highlight, highlightColor) /* TAVU: not cut */?.let { annotatedFullNameEmail = it }
 
         sequenceOf(
             personalDetailsContent.firstName,

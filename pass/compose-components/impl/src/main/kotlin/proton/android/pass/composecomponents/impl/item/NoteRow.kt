@@ -120,7 +120,7 @@ private fun getHighlightedFields(
     val subtitles: MutableList<AnnotatedString> = mutableListOf()
 
     if (highlight.isNotBlank()) {
-        title.highlight(highlight, highlightColor)?.let { annotatedTitle = it }
+        title.tavuHighlightFull(highlight, highlightColor) /* TAVU: not cut */?.let { annotatedTitle = it }
         val noteWithoutNewLines = note.replace("\n", " ")
         subtitles.add(
             noteWithoutNewLines.highlight(highlight, highlightColor)

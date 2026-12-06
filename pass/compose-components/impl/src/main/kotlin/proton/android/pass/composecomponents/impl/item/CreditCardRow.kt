@@ -140,9 +140,9 @@ private fun getHighlightedFields(
     var annotatedCardHolder: AnnotatedString? = null
     val annotatedBodyFields: MutableList<AnnotatedString> = mutableListOf()
     if (highlight.isNotBlank()) {
-        title.highlight(highlight, highlightColor)?.let { annotatedTitle = it }
+        title.tavuHighlightFull(highlight, highlightColor) /* TAVU: not cut */?.let { annotatedTitle = it }
         note.replace("\n", " ").highlight(highlight, highlightColor)?.let { annotatedNote = it }
-        cardHolder.highlight(highlight, highlightColor)?.let { annotatedCardHolder = it }
+        cardHolder.tavuHighlightFull(highlight, highlightColor) /* TAVU: not cut */?.let { annotatedCardHolder = it }
         bodyFields.forEach { field ->
             field.highlight(highlight, highlightColor)?.let { annotatedBodyFields.add(it) }
         }

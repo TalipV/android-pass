@@ -38,6 +38,26 @@ fun String.highlight(query: String, highlightColor: Color = Color.Unspecified): 
     }
 }
 
+/**
+ * TAVU: the whole text with every match highlighted, for one-line fields such as titles, emails and
+ * websites. [highlight] cuts them to 10 characters around the match ("...e Custom: Signing"), which
+ * is meant for long notes; the row's text field shortens what does not fit.
+ */
+fun String.tavuHighlightFull(query: String, highlightColor: Color = Color.Unspecified): AnnotatedString? {
+    val matches = StringMatcher.match(this, query)
+    if (matches.isEmpty()) return null
+    val flat = replace('\n', ' ')
+    return buildAnnotatedString {
+        flat.forEachIndexed { index, c ->
+            if (matches.any { index >= it.start && index < it.end }) {
+                withStyle(style = SpanStyle(fontWeight = FontWeight.Bold, color = highlightColor)) { append(c) }
+            } else {
+                append(c)
+            }
+        }
+    }
+}
+
 private fun buildHighlightedString(
     input: String,
     matchSpans: List<MatchSpan>,

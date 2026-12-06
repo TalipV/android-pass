@@ -121,7 +121,7 @@ private fun getHighlightedFields(
     val annotatedFields: MutableList<AnnotatedString> = mutableListOf()
 
     if (highlight.isNotBlank()) {
-        title.highlight(highlight, highlightColor)?.let { annotatedTitle = it }
+        title.tavuHighlightFull(highlight, highlightColor) /* TAVU: not cut */?.let { annotatedTitle = it }
         bodyFields.forEach { field ->
             field.highlight(highlight, highlightColor)?.let { annotatedFields.add(it) }
         }

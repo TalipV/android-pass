@@ -352,9 +352,15 @@ class CreateCustomItemViewModel @Inject constructor(
         settingsRepository.setHasShownItemInSharedVaultWarning(true)
     }
 
+    // TAVU: duplicateContents runs only once; the screen calls it again when it comes back (e.g. from
+    // adding an attachment), which reset every edit to the original item
+    private var tavuHasDuplicated = false
+
     suspend fun duplicateContents() {
         val shareId = navShareId.value() ?: return
         val itemId = navItemId.value() ?: return
+        if (tavuHasDuplicated) return
+        tavuHasDuplicated = true
         val item = getItemById(shareId = shareId, itemId = itemId)
         item.folderId?.let { folderId ->
             if (canCreateItemsInFolder(shareId).first()) {

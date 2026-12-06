@@ -112,7 +112,7 @@ fun LoginRow(
                     },
                     content = {
                         LoginIcon(
-                            text = fields.title.text,
+                            text = content.title, // TAVU: initials of the title, not of the search result
                             canLoadExternalImages = canLoadExternalImages,
                             websites = content.iconWebsites,
                             packageName = packageName,
@@ -152,20 +152,20 @@ private fun getHighlightedFields(
     val annotatedWebsites: MutableList<AnnotatedString> = mutableListOf()
     val annotatedBodyFields: MutableList<AnnotatedString> = mutableListOf()
     if (highlight.isNotBlank()) {
-        title.highlight(highlight, highlightColor)?.let {
+        title.tavuHighlightFull(highlight, highlightColor) /* TAVU: not cut */?.let {
             annotatedTitle = it
         }
-        email.highlight(highlight, highlightColor)?.let {
+        email.tavuHighlightFull(highlight, highlightColor) /* TAVU: not cut */?.let {
             annotatedEmail = it
         }
-        username.highlight(highlight, highlightColor)?.let {
+        username.tavuHighlightFull(highlight, highlightColor) /* TAVU: not cut */?.let {
             annotatedUsername = it
         }
         note.replace("\n", " ").highlight(highlight, highlightColor)?.let {
             annotatedNote = it
         }
         urls.forEach { website ->
-            website.highlight(highlight, highlightColor)?.let {
+            website.tavuHighlightFull(highlight, highlightColor) /* TAVU: not cut */?.let {
                 annotatedWebsites.add(it)
             }
             if (annotatedWebsites.size >= 2) return@forEach
