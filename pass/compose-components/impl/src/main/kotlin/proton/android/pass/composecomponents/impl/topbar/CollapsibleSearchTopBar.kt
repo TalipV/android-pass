@@ -68,7 +68,9 @@ fun CollapsibleSearchTopBar(
     drawerIcon: @Composable () -> Unit,
     titleLeadingIcon: (@Composable () -> Unit)? = null,
     titleTrailingIcon: (@Composable () -> Unit)? = null,
-    actions: (@Composable () -> Unit)? = null
+    actions: (@Composable () -> Unit)? = null,
+    // TAVU: always in the collapsed form (search field next to the drawer icon, no title row above it)
+    tavuAlwaysCollapsed: Boolean = false
 ) {
     val density = LocalDensity.current
     SideEffect {
@@ -88,7 +90,7 @@ fun CollapsibleSearchTopBar(
         }
     }
 
-    val fraction = scrollBehavior.state.collapsedFraction
+    val fraction = if (tavuAlwaysCollapsed) 1f else scrollBehavior.state.collapsedFraction
     val startPadding = 16.dp
     val topPadding = 16.dp
     val endPadding = if (actions != null) Spacing.extraSmall else 16.dp

@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.layout.Spacer
@@ -126,14 +125,13 @@ internal fun HomeContent(
         snapAnimationSpec = spring(),
         flingAnimationSpec = flingSpec
     )
-    val barScrollConnection = rememberHomeTopBarScrollConnection(scrollBehavior, scrollableState)
     LaunchedEffect(uiState.homeListUiState.homeVaultSelection) {
         scrollBehavior.state.heightOffset = 0f
     }
     Scaffold(
         modifier = modifier
-            .statusBarsPadding()
-            .nestedScroll(barScrollConnection),
+            // TAVU: no nested scroll into the top bar; it stays collapsed (search field in the first row)
+            .statusBarsPadding(),
         // TAVU: "+" as a floating button on the item list instead of in the bottom bar
         floatingActionButton = {
             if (uiState.isTopBarAvailable &&
@@ -217,6 +215,7 @@ internal fun HomeContent(
                     }
                     CollapsibleSearchTopBar(
                         scrollBehavior = scrollBehavior,
+                        tavuAlwaysCollapsed = true,
                         title = topBarTitle,
                         searchQuery = uiState.searchUiState.searchQuery,
                         inSearchMode = uiState.searchUiState.inSearchMode,

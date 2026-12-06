@@ -213,3 +213,8 @@ whole flow; the debug dumps were moved to external storage (back in the private 
   `duplicateContents` in `CreateLoginViewModel.kt`, `CreateNoteViewModel.kt`,
   `CreateCreditCardViewModel.kt`, `CreateIdentityViewModel.kt`, `CreateCustomItemViewModel.kt`
   (`tavuHasDuplicated`).
+- Item list (since 1.43.0.13): the top bar always stays collapsed, with the search field in the first
+  row next to the drawer icon. Upstream expanded it when the list was pulled down at the top, which
+  moved the search field to a second row under a title such as "All items". `HomeContent.kt` (no
+  nested scroll into the bar), `compose-components/.../topbar/CollapsibleSearchTopBar.kt`
+  (`tavuAlwaysCollapsed`).
