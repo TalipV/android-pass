@@ -22,29 +22,12 @@ import androidx.annotation.StringRes
 import proton.android.pass.notifications.api.SnackbarMessage
 import proton.android.pass.notifications.api.SnackbarType
 import proton.android.pass.composecomponents.impl.R as CompR
-import proton.android.pass.features.item.details.R
 
 internal enum class ItemDetailMenuSnackBarMessage(
     @StringRes override val id: Int,
     override val type: SnackbarType,
     override val isClipboard: Boolean = false
 ) : SnackbarMessage.StructuredMessage {
-
-    // TAVU
-    TavuInactiveSet(
-        id = R.string.tavu_inactive_set,
-        type = SnackbarType.SUCCESS
-    ),
-
-    TavuActiveSet(
-        id = R.string.tavu_active_set,
-        type = SnackbarType.SUCCESS
-    ),
-
-    TavuInactiveError(
-        id = R.string.tavu_inactive_error,
-        type = SnackbarType.ERROR
-    ),
 
     ItemNoteCopied(
         id = CompR.string.snack_bar_message_item_note_copied,

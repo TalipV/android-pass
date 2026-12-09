@@ -3,7 +3,8 @@
 <resources>
     <string name="tavu_mark_inactive">Mark as inactive (never suggest)</string>
     <string name="tavu_mark_active">Mark as active again</string>
-    <string name="tavu_inactive_set">Item is inactive and no longer suggested</string>
-    <string name="tavu_active_set">Item is active again</string>
-    <string name="tavu_inactive_error">Could not change the item</string>
+    <string name="tavu_inactive_set">Marked as inactive: no longer suggested</string>
+    <string name="tavu_active_set">Marked as active again</string>
+    <string name="tavu_action_failed_title">Action failed</string>
+    <string name="tavu_action_failed_message">\"%1$s\" could not be done after all.\n\nReason: %2$s</string>
 </resources>

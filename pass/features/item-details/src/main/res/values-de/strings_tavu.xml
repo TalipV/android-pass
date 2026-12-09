@@ -3,7 +3,8 @@
 <resources>
     <string name="tavu_mark_inactive">Als inaktiv markieren (nie vorschlagen)</string>
     <string name="tavu_mark_active">Wieder aktiv setzen</string>
-    <string name="tavu_inactive_set">Eintrag ist inaktiv und wird nicht mehr vorgeschlagen</string>
-    <string name="tavu_active_set">Eintrag ist wieder aktiv</string>
-    <string name="tavu_inactive_error">Eintrag konnte nicht geändert werden</string>
+    <string name="tavu_inactive_set">Als inaktiv markiert: wird nicht mehr vorgeschlagen</string>
+    <string name="tavu_active_set">Wieder aktiv gesetzt</string>
+    <string name="tavu_action_failed_title">Aktion fehlgeschlagen</string>
+    <string name="tavu_action_failed_message">„%1$s“ konnte doch nicht ausgeführt werden.\n\nGrund: %2$s</string>
 </resources>

@@ -65,11 +65,15 @@ import proton.android.pass.domain.TavuInactive
 import proton.android.pass.data.api.usecases.UpdateItem
 import proton.android.pass.domain.ItemContents
 import proton.android.pass.domain.toItemContents
+import proton.android.pass.features.item.details.tavu.TavuBackgroundAction
+import proton.android.pass.features.item.details.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 
 @HiltViewModel
 class ItemDetailsMenuViewModel @Inject constructor(
     savedStateHandleProvider: SavedStateHandleProvider,
-    getItemById: GetItemById,
+    private val getItemById: GetItemById,
     getItemActions: GetItemActions,
     observeShare: ObserveShare,
     private val encryptionContextProvider: EncryptionContextProvider,
@@ -82,7 +86,8 @@ class ItemDetailsMenuViewModel @Inject constructor(
     featureFlagsPreferencesRepository: FeatureFlagsPreferencesRepository,
     private val trashItem: TrashItems,
     private val snackbarDispatcher: SnackbarDispatcher,
-    private val updateItem: UpdateItem // TAVU
+    private val updateItem: UpdateItem, // TAVU
+    @ApplicationContext private val appContext: Context // TAVU
 ) : ViewModel() {
 
     private val shareId: ShareId = savedStateHandleProvider.get()
@@ -317,28 +322,25 @@ class ItemDetailsMenuViewModel @Inject constructor(
         }
     }
 
-    /** TAVU: adds or removes the "inactive" mark (a custom field, see [TavuInactive]) and saves the item. */
+    /**
+     * TAVU: adds or removes the "inactive" mark (a custom field, see [TavuInactive]) and saves the item.
+     * The menu closes and a toast confirms at once; saving goes on in the background and only a
+     * failure is reported, with a dialog.
+     */
     internal fun onTavuSetInactive(inactive: Boolean) {
-        viewModelScope.launch {
-            runCatching {
-                val item = itemFlow.first()
-                val contents = encryptionContextProvider.withEncryptionContextSuspendable {
-                    item.toItemContents<ItemContents> { decrypt(it) }
-                }
-                val changed = TavuInactive.withInactive(contents, inactive)
-                    ?: error("Item type cannot be inactive")
-                updateItem(userId = item.userId, shareId = shareId, item = item, contents = changed)
-            }.onFailure { error ->
-                PassLogger.w(TAG, "Error changing the inactive mark")
-                PassLogger.w(TAG, error)
-                snackbarDispatcher(ItemDetailMenuSnackBarMessage.TavuInactiveError)
-            }.onSuccess {
-                snackbarDispatcher(
-                    if (inactive) ItemDetailMenuSnackBarMessage.TavuInactiveSet
-                    else ItemDetailMenuSnackBarMessage.TavuActiveSet
-                )
+        val loadedItem = state.value.itemOption.value()
+        eventFlow.update { ItemDetailsMenuEvent.OnTavuInactiveChanged }
+        TavuBackgroundAction.run(
+            context = appContext,
+            doneText = appContext.getString(if (inactive) R.string.tavu_inactive_set else R.string.tavu_active_set),
+            actionName = appContext.getString(if (inactive) R.string.tavu_mark_inactive else R.string.tavu_mark_active)
+        ) {
+            val item = loadedItem ?: getItemById(shareId = shareId, itemId = itemId)
+            val contents = encryptionContextProvider.withEncryptionContextSuspendable {
+                item.toItemContents<ItemContents> { decrypt(it) }
             }
-            eventFlow.update { ItemDetailsMenuEvent.OnTavuInactiveChanged }
+            val changed = TavuInactive.withInactive(contents, inactive) ?: error("Item type cannot be inactive")
+            updateItem(userId = item.userId, shareId = shareId, item = item, contents = changed)
         }
     }
 

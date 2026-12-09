@@ -230,9 +230,12 @@ autofill dropdown, for logins, credit cards and identities), but it stays a norm
 - `pass/domain/.../TavuInactive.kt` (new): `isInactive`, `withInactive`, `isMarker`, `canBeInactive`.
 - Autofill: `pass/data/impl/.../usecases/GetSuggestedAutofillItemsImpl.kt` leaves inactive items out.
 - Item "..." menu: "Mark as inactive (never suggest)" / "Mark as active again" (only with edit
-  rights); saves the item with or without the field. `item-details/.../detailmenu/`
+  rights); saves the item with or without the field. Since 1.43.0.15 the menu closes and a toast
+  confirms at once; saving runs in the background (`item-details/.../tavu/TavuBackgroundAction.kt`,
+  new) and only a failure shows a dialog that must be confirmed (`.../tavu/TavuErrorDialogActivity.kt`,
+  new, registered in `item-details/src/main/AndroidManifest.xml`). `item-details/.../detailmenu/`
   `ItemDetailsMenuState.kt`, `ItemDetailsMenuViewModel.kt` (`onTavuSetInactive`),
-  `ItemDetailsMenuEvent.kt`, `ItemDetailMenuSnackBarMessage.kt`, `ui/ItemDetailsMenuContent.kt`,
+  `ItemDetailsMenuEvent.kt`, `ui/ItemDetailsMenuContent.kt`,
   `ui/ItemDetailsMenuBottomSheet.kt`, `ui/ItemDetailsMenuUiEvent.kt`, `ui/TavuInactiveMenuItem.kt`
   (new), strings `item-details/src/main/res/values*/strings_tavu.xml` (new).
 - Item details do not show the field (`PassItemDetailCustomFieldsSection.kt`,
