@@ -54,6 +54,9 @@ internal sealed interface ItemDetailsMenuEvent {
 
     data object OnItemTrashed : ItemDetailsMenuEvent
 
+    // TAVU: item marked as inactive / active again, or that failed
+    data object OnTavuInactiveChanged : ItemDetailsMenuEvent
+
     data object OnItemTrashingError : ItemDetailsMenuEvent
 
     @JvmInline

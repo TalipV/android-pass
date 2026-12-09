@@ -40,6 +40,7 @@ import proton.android.pass.domain.ItemDiffType
 import proton.android.pass.domain.ItemDiffs
 import proton.android.pass.domain.ItemSection
 import proton.android.pass.domain.TotpState
+import proton.android.pass.domain.TavuInactive
 
 private const val HIDDEN_CUSTOM_FIELD_TEXT_LENGTH = 12
 
@@ -149,6 +150,7 @@ internal fun MutableList<@Composable () -> Unit>.addCustomFieldRows(
     onEvent: (PassItemDetailsUiEvent) -> Unit
 ) {
     customFields.forEachIndexed { index, customFieldContent ->
+        if (TavuInactive.isMarker(customFieldContent)) return@forEachIndexed // TAVU: shown as "Inactive" instead
         add {
             val itemDiffType = when (itemDiffs) {
                 is ItemDiffs.Identity -> itemDiffs.customField(customFieldSection, index)

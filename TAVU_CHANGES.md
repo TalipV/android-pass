@@ -218,3 +218,24 @@ whole flow; the debug dumps were moved to external storage (back in the private 
   moved the search field to a second row under a title such as "All items". `HomeContent.kt` (no
   nested scroll into the bar), `compose-components/.../topbar/CollapsibleSearchTopBar.kt`
   (`tavuAlwaysCollapsed`).
+
+## 11. Inactive items (since 1.43.0.14)
+
+An item can be marked as inactive: it is never suggested when filling in (inline suggestions and the
+autofill dropdown, for logins, credit cards and identities), but it stays a normal item in the app
+(list, search, copying). When filling in, "Search in Proton Pass" still finds it.
+- The mark is a text custom field `TAVU-Inaktiv` = `ja` in the item (identities: in the personal
+  details). It is part of the encrypted contents, so it syncs to every device; Proton's own apps and
+  the browser extension show it as a normal field (and still suggest the item).
+- `pass/domain/.../TavuInactive.kt` (new): `isInactive`, `withInactive`, `isMarker`, `canBeInactive`.
+- Autofill: `pass/data/impl/.../usecases/GetSuggestedAutofillItemsImpl.kt` leaves inactive items out.
+- Item "..." menu: "Mark as inactive (never suggest)" / "Mark as active again" (only with edit
+  rights); saves the item with or without the field. `item-details/.../detailmenu/`
+  `ItemDetailsMenuState.kt`, `ItemDetailsMenuViewModel.kt` (`onTavuSetInactive`),
+  `ItemDetailsMenuEvent.kt`, `ItemDetailMenuSnackBarMessage.kt`, `ui/ItemDetailsMenuContent.kt`,
+  `ui/ItemDetailsMenuBottomSheet.kt`, `ui/ItemDetailsMenuUiEvent.kt`, `ui/TavuInactiveMenuItem.kt`
+  (new), strings `item-details/src/main/res/values*/strings_tavu.xml` (new).
+- Item details do not show the field (`PassItemDetailCustomFieldsSection.kt`,
+  `PassItemDetailsCustomFieldRow.kt`); the edit screens do, so deleting it there makes the item active.
+- Item list: inactive items are faded with "· Inactive" after the title (`ActionableItemRow.kt`,
+  strings `compose-components/impl/src/main/res/values*/strings_tavu.xml`, new).

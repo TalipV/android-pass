@@ -45,6 +45,7 @@ import proton.android.pass.domain.ItemDiffs
 import proton.android.pass.domain.ItemSection
 import proton.android.pass.domain.TotpState
 import me.proton.core.presentation.R as CoreR
+import proton.android.pass.domain.TavuInactive
 
 private const val HIDDEN_CUSTOM_FIELD_TEXT_LENGTH = 12
 
@@ -63,6 +64,7 @@ internal fun PassItemDetailCustomFieldsSection(
         verticalArrangement = Arrangement.spacedBy(Spacing.mediumSmall)
     ) {
         customFields.forEachIndexed { index, customFieldContent ->
+            if (TavuInactive.isMarker(customFieldContent)) return@forEachIndexed // TAVU: shown as "Inactive" instead
             RoundedCornersColumn {
                 when (customFieldContent) {
                     is CustomFieldContent.Text -> PassItemDetailFieldRow(

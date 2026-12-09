@@ -30,6 +30,7 @@ import proton.android.pass.domain.MonitorCheckFlags
 import proton.android.pass.domain.Share
 import proton.android.pass.domain.isCheckSkipped
 import proton.android.pass.domain.items.ItemCategory
+import proton.android.pass.domain.TavuInactive
 
 @Stable
 internal data class ItemDetailsMenuState(
@@ -92,6 +93,12 @@ internal data class ItemDetailsMenuState(
         val canBeClonedShare = shareOption.value()?.canBeCloned ?: false
         canBeClonedItem && canBeClonedShare
     }
+
+    // TAVU: "Mark as inactive" for items that can be suggested when filling in
+    internal val canTavuInactive: Boolean = itemOption.value()?.itemType?.let(TavuInactive::canBeInactive) == true &&
+        itemActionsOption.value()?.canEdit?.value() == true
+
+    internal val isTavuInactive: Boolean = itemOption.value()?.itemType?.let(TavuInactive::isInactive) == true
 
     internal val canTrashItem: Boolean = when (itemActionsOption) {
         None -> false

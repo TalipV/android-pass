@@ -81,6 +81,14 @@ internal fun ItemDetailsMenuContent(
             }
         }
 
+        // TAVU: never suggest this item when filling in (or again)
+        if (canTavuInactive) {
+            tavuInactiveItem(
+                inactive = isTavuInactive,
+                onClick = { onEvent(ItemDetailsMenuUiEvent.OnTavuInactiveClicked(inactive = !isTavuInactive)) }
+            ).also(::add)
+        }
+
         if (canCloneItem) {
             clone(
                 onClick = { onEvent(ItemDetailsMenuUiEvent.OnCloneItemClicked) }

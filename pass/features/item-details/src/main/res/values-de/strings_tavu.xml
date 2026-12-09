@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TAVU: own strings -->
+<resources>
+    <string name="tavu_mark_inactive">Als inaktiv markieren (nie vorschlagen)</string>
+    <string name="tavu_mark_active">Wieder aktiv setzen</string>
+    <string name="tavu_inactive_set">Eintrag ist inaktiv und wird nicht mehr vorgeschlagen</string>
+    <string name="tavu_active_set">Eintrag ist wieder aktiv</string>
+    <string name="tavu_inactive_error">Eintrag konnte nicht geändert werden</string>
+</resources>

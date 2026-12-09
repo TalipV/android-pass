@@ -45,6 +45,9 @@ import proton.android.pass.commonui.api.applyIf
 import proton.android.pass.commonuimodels.api.ItemUiModel
 import proton.android.pass.composecomponents.impl.R
 import proton.android.pass.composecomponents.impl.item.icon.ThreeDotsMenuButton
+import proton.android.pass.domain.TavuInactive
+import androidx.compose.ui.draw.alpha
+import arrow.core.Some
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -61,6 +64,9 @@ fun ActionableItemRow(
     onItemLongClick: (ItemUiModel) -> Unit = {},
     onItemMenuClick: (ItemUiModel) -> Unit = {}
 ) {
+    // TAVU: inactive items (never suggested when filling in) are faded and marked
+    val tavuInactive = TavuInactive.isInactive(item.contents)
+    val tavuInactiveLabel = stringResource(id = R.string.tavu_item_inactive)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -84,9 +90,11 @@ fun ActionableItemRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.medium)
     ) {
         ItemRowContents(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .alpha(if (tavuInactive) TAVU_INACTIVE_ALPHA else 1f),
             item = item,
-            titleSuffix = titleSuffix,
+            titleSuffix = if (tavuInactive) Some(tavuInactiveLabel) else titleSuffix,
             selection = selectionModeState,
             highlight = highlight,
             vaultIcon = vaultIcon,
@@ -100,6 +108,8 @@ fun ActionableItemRow(
         }
     }
 }
+
+private const val TAVU_INACTIVE_ALPHA = 0.5f
 
 class ThemeAndItemUiModelProvider :
     ThemePairPreviewProvider<ItemUiModel>(ItemUiModelPreviewProvider())

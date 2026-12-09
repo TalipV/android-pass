@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TAVU: own strings -->
+<resources>
+    <string name="tavu_mark_inactive">Mark as inactive (never suggest)</string>
+    <string name="tavu_mark_active">Mark as active again</string>
+    <string name="tavu_inactive_set">Item is inactive and no longer suggested</string>
+    <string name="tavu_active_set">Item is active again</string>
+    <string name="tavu_inactive_error">Could not change the item</string>
+</resources>

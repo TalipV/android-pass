@@ -80,7 +80,8 @@ fun ItemDetailsMenuBottomSheet(
             ItemDetailsMenuEvent.OnItemPinningError,
             ItemDetailsMenuEvent.OnItemUnpinned,
             ItemDetailsMenuEvent.OnItemUnpinningError,
-            ItemDetailsMenuEvent.OnItemTrashingError -> {
+            ItemDetailsMenuEvent.OnItemTrashingError,
+            ItemDetailsMenuEvent.OnTavuInactiveChanged -> {
                 onNavigated(ItemDetailsNavDestination.DismissBottomSheet)
             }
         }
@@ -100,6 +101,7 @@ fun ItemDetailsMenuBottomSheet(
                 ItemDetailsMenuUiEvent.OnIncludeItemMonitorClicked -> onIncludeItemInMonitoring()
                 ItemDetailsMenuUiEvent.OnCloneItemClicked -> onCloneItem()
                 ItemDetailsMenuUiEvent.OnTrashItemClicked -> onTrashItem()
+                is ItemDetailsMenuUiEvent.OnTavuInactiveClicked -> onTavuSetInactive(uiEvent.inactive)
                 ItemDetailsMenuUiEvent.OnLeaveItemClicked -> onLeaveItem()
                 ItemDetailsMenuUiEvent.OnAddFolderClicked -> onAddFolder()
             }

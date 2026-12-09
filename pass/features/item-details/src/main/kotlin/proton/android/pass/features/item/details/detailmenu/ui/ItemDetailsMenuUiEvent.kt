@@ -37,6 +37,9 @@ internal sealed interface ItemDetailsMenuUiEvent {
     data object OnCloneItemClicked : ItemDetailsMenuUiEvent
 
     data object OnTrashItemClicked : ItemDetailsMenuUiEvent
+
+    // TAVU
+    data class OnTavuInactiveClicked(val inactive: Boolean) : ItemDetailsMenuUiEvent
     data object OnAddFolderClicked : ItemDetailsMenuUiEvent
 
 }

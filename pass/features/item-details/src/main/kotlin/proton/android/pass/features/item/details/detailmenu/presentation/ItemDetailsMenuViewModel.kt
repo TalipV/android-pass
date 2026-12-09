@@ -61,6 +61,10 @@ import proton.android.pass.notifications.api.SnackbarDispatcher
 import proton.android.pass.preferences.FeatureFlag
 import proton.android.pass.preferences.FeatureFlagsPreferencesRepository
 import javax.inject.Inject
+import proton.android.pass.domain.TavuInactive
+import proton.android.pass.data.api.usecases.UpdateItem
+import proton.android.pass.domain.ItemContents
+import proton.android.pass.domain.toItemContents
 
 @HiltViewModel
 class ItemDetailsMenuViewModel @Inject constructor(
@@ -77,7 +81,8 @@ class ItemDetailsMenuViewModel @Inject constructor(
     private val resolveTriggeredMonitorChecks: ResolveTriggeredMonitorChecks,
     featureFlagsPreferencesRepository: FeatureFlagsPreferencesRepository,
     private val trashItem: TrashItems,
-    private val snackbarDispatcher: SnackbarDispatcher
+    private val snackbarDispatcher: SnackbarDispatcher,
+    private val updateItem: UpdateItem // TAVU
 ) : ViewModel() {
 
     private val shareId: ShareId = savedStateHandleProvider.get()
@@ -309,6 +314,31 @@ class ItemDetailsMenuViewModel @Inject constructor(
                 }
 
             actionFlow.update { BottomSheetItemAction.None }
+        }
+    }
+
+    /** TAVU: adds or removes the "inactive" mark (a custom field, see [TavuInactive]) and saves the item. */
+    internal fun onTavuSetInactive(inactive: Boolean) {
+        viewModelScope.launch {
+            runCatching {
+                val item = itemFlow.first()
+                val contents = encryptionContextProvider.withEncryptionContextSuspendable {
+                    item.toItemContents<ItemContents> { decrypt(it) }
+                }
+                val changed = TavuInactive.withInactive(contents, inactive)
+                    ?: error("Item type cannot be inactive")
+                updateItem(userId = item.userId, shareId = shareId, item = item, contents = changed)
+            }.onFailure { error ->
+                PassLogger.w(TAG, "Error changing the inactive mark")
+                PassLogger.w(TAG, error)
+                snackbarDispatcher(ItemDetailMenuSnackBarMessage.TavuInactiveError)
+            }.onSuccess {
+                snackbarDispatcher(
+                    if (inactive) ItemDetailMenuSnackBarMessage.TavuInactiveSet
+                    else ItemDetailMenuSnackBarMessage.TavuActiveSet
+                )
+            }
+            eventFlow.update { ItemDetailsMenuEvent.OnTavuInactiveChanged }
         }
     }
 

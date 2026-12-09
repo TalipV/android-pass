@@ -52,6 +52,7 @@ import proton.android.pass.preferences.InternalSettingsRepository
 import proton.android.pass.preferences.UserPreferencesRepository
 import proton.android.pass.preferences.value
 import javax.inject.Inject
+import proton.android.pass.domain.TavuInactive
 
 class GetSuggestedAutofillItemsImpl @Inject constructor(
     private val observeReadyAccounts: ObserveReadyAccounts,
@@ -153,7 +154,9 @@ class GetSuggestedAutofillItemsImpl @Inject constructor(
                 ),
                 getUrlFromPackageNameFlow(suggestion),
                 userPreferencesRepository.observeUseDigitalAssetLinksPreference().map { it.value() }
-            ) { items: List<Item>, digitalAssetLinkSuggestions: List<Suggestion.Url>, isDALEnabled: Boolean ->
+            ) { allItems: List<Item>, digitalAssetLinkSuggestions: List<Suggestion.Url>, isDALEnabled: Boolean ->
+                // TAVU: inactive items are never suggested (manual search still finds them)
+                val items = allItems.filterNot { TavuInactive.isInactive(it.itemType) }
                 val filteredItems = suggestionItemFilter.filter(items, suggestion)
                     .map { item -> ItemData.SuggestedItem(item, suggestion) }
                 val combinedItems: List<ItemData.SuggestedItem> = if (isDALEnabled) {
