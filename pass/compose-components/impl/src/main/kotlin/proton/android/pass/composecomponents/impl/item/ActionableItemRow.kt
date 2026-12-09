@@ -36,6 +36,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import proton.android.pass.common.api.None
 import proton.android.pass.common.api.Option
+import proton.android.pass.common.api.Some
 import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.commonui.api.ThemePairPreviewProvider
@@ -47,7 +48,6 @@ import proton.android.pass.composecomponents.impl.R
 import proton.android.pass.composecomponents.impl.item.icon.ThreeDotsMenuButton
 import proton.android.pass.domain.TavuInactive
 import androidx.compose.ui.draw.alpha
-import arrow.core.Some
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
