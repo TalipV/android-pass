@@ -145,8 +145,9 @@ object AutoSaveHandler {
         ) ?: return
 
         // TAVU: "New PW" / "PW with options" saved this login already
-        if (passwordValue.isNotBlank() &&
-            TavuRecentLogins.contains(infoUrl.value(), packageName, passwordValue)
+        val tavuPassword = passwordField?.autofillValue?.textValue.orEmpty()
+        if (tavuPassword.isNotBlank() &&
+            TavuRecentLogins.contains(infoUrl.value(), packageName, tavuPassword)
         ) {
             PassLogger.i(TAG, "TAVU: login was just saved, not offering to save it again")
             Toast.makeText(context, R.string.tavu_autofill_already_saved, Toast.LENGTH_SHORT).show()
