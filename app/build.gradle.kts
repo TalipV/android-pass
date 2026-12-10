@@ -159,7 +159,7 @@ val appVersionName: String = "1.43.0"
 
 // TAVU: own counter on top of the upstream version (1.43.0 -> 1.43.0.1, 1.43.0.2, ...). Raise it with
 // every change to the app; reset it to 1 when a new upstream release is merged.
-val tavuVersion = 16
+val tavuVersion = 17
 
 // TAVU: CI passes -PtavuBuildNumber=<run number>, so every build installs as an update. It is added
 // (not multiplied as in the Calendar and Mail forks), because the upstream code is already large;
@@ -835,14 +835,15 @@ dependencies {
     cucumberJvm("io.cucumber:cucumber-java:7.18.1")
 }
 
+// TAVU: our CI builds only playProdRelease; the androidTest variant of upstream's cucumber dry run
+// does not exist there and configuration failed, so the task is registered only when it exists
 afterEvaluate {
-    val compileSteps = tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>(
-        "compileDevBlackDebugAndroidTestKotlin"
-    )
-    tasks.register<JavaExec>("cucumberDryRunJvm") {
+    val compileSteps = tasks.findByName("compileDevBlackDebugAndroidTestKotlin")
+        as? org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+    if (compileSteps != null) tasks.register<JavaExec>("cucumberDryRunJvm") {
         dependsOn(compileSteps)
         mainClass.set("io.cucumber.core.cli.Main")
-        classpath = files(cucumberJvm, compileSteps.flatMap { it.destinationDirectory }, compileSteps.map { it.libraries })
+        classpath = files(cucumberJvm, compileSteps.destinationDirectory, compileSteps.libraries)
         args(
             "--dry-run",
             "--object-factory", "io.cucumber.core.backend.DefaultObjectFactory",

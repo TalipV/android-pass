@@ -243,8 +243,11 @@ autofill dropdown, for logins, credit cards and identities), but it stays a norm
 - Item list: inactive items are faded with "· Inactive" after the title (`ActionableItemRow.kt`,
   strings `compose-components/impl/src/main/res/values*/strings_tavu.xml`, new).
 
-## Merge note (1.43.0.16)
+## Merge note (1.43.0.16, fix in .17)
 
 Merged upstream `main` (12 commits after 1.43.0, among them the fix "never fill login credentials
 into fields from another origin"). Conflict in `AssistField.kt` and `NodeExtractor.kt`: upstream's new
 `origin` field and our `isNewPassword` both stay.
+`app/build.gradle.kts` (end of file): upstream's `cucumberDryRunJvm` needs the variant
+`devBlackDebugAndroidTest`, which does not exist in our build and made Gradle configuration fail; the
+task is now registered only when that compile task exists (marked `TAVU:`).
