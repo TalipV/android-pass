@@ -10,11 +10,11 @@ finds them.
 | | |
 |---|---|
 | Upstream repository | https://github.com/protonpass/android-pass |
-| Base tag | `1.43.0` |
-| Base commit | `461379fa8d` (2026-11-27) |
+| Base tag | `1.43.0` (plus upstream `main` up to `3d036c26f`, not yet released as a tag) |
+| Base commit | `3d036c26f` (2026-11-30) |
 | Upstream version | 1.43.0 (versionCode 14300000) |
 
-Full diff against upstream: `git diff 461379fa8d tavu`. Our branch is `tavu`; `main` stays a copy of
+Full diff against upstream: `git diff 3d036c26f tavu`. Our branch is `tavu`; `main` stays a copy of
 upstream's `main`.
 
 When a new upstream release is merged, update this table and check every entry below against the
@@ -242,3 +242,9 @@ autofill dropdown, for logins, credit cards and identities), but it stays a norm
   `PassItemDetailsCustomFieldRow.kt`); the edit screens do, so deleting it there makes the item active.
 - Item list: inactive items are faded with "· Inactive" after the title (`ActionableItemRow.kt`,
   strings `compose-components/impl/src/main/res/values*/strings_tavu.xml`, new).
+
+## Merge note (1.43.0.16)
+
+Merged upstream `main` (12 commits after 1.43.0, among them the fix "never fill login credentials
+into fields from another origin"). Conflict in `AssistField.kt` and `NodeExtractor.kt`: upstream's new
+`origin` field and our `isNewPassword` both stay.

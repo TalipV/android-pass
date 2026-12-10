@@ -36,12 +36,15 @@ data class AssistField(
     val url: String?,
     val listOptions: List<String> = emptyList(),
     // TAVU: the page asks for a new password (autocomplete="new-password")
-    val isNewPassword: Boolean = false
+    val isNewPassword: Boolean = false,
+    val origin: String? = url
 ) : IdentifiableNode, Parcelable {
     @IgnoredOnParcel
     override val nodeId = id
 
     @IgnoredOnParcel
     override val parentPath = nodePath
+
+    fun hasSameOrigin(other: AssistField): Boolean = origin == other.origin
 }
 

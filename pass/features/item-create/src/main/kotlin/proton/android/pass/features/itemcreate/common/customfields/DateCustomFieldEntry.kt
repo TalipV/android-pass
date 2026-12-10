@@ -38,7 +38,7 @@ import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.commonui.api.ThemedBooleanPreviewProvider
 import proton.android.pass.commonui.api.applyIf
 import proton.android.pass.composecomponents.impl.container.roundedContainerNorm
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldLabel
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.form.SmallCrossIconButton
@@ -69,7 +69,7 @@ internal fun DateCustomFieldEntry(
             DateFormatUtils.formatDateFromMillis(pattern, it)
         }.orEmpty()
     }
-    ProtonTextField(
+    ProtonStateTextField(
         modifier = modifier
             .roundedContainerNorm()
             .clickable(onClick = onClick)
@@ -89,9 +89,9 @@ internal fun DateCustomFieldEntry(
         label = { ProtonTextFieldLabel(text = content.label) },
         placeholder = { ProtonTextFieldPlaceHolder(text = stringResource(R.string.custom_field_date_placeholder)) },
         editable = false,
+        passTapsToParent = true,
         value = date,
         onChange = {},
-        singleLine = true,
         moveToNextOnEnter = true,
         leadingIcon = if (showLeadingIcon) {
             {

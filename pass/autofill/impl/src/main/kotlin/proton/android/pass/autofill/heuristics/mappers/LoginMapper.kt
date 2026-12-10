@@ -41,28 +41,16 @@ object LoginMapper {
         val mappings = mutableListOf<DatasetMapping>()
         when (cluster) {
             is NodeCluster.Login.OnlyPassword -> {
-                mappings.add(
-                    mappingForPassword(
-                        encryptionContext,
-                        autofillItem.password,
-                        cluster.password.id
-                    )
-                )
+                mappings.addPassword(encryptionContext, autofillItem, cluster, cluster.password)
             }
 
             is NodeCluster.Login.OnlyUsername -> {
-                mappings.add(mappingForUsername(autofillItem.username, cluster.username.id))
+                mappings.addUsername(autofillItem.username, cluster, cluster.username)
             }
 
             is NodeCluster.Login.UsernameAndPassword -> {
-                mappings.add(mappingForUsername(autofillItem.username, cluster.username.id))
-                mappings.add(
-                    mappingForPassword(
-                        encryptionContext,
-                        autofillItem.password,
-                        cluster.password.id
-                    )
-                )
+                mappings.addUsername(autofillItem.username, cluster, cluster.username)
+                mappings.addPassword(encryptionContext, autofillItem, cluster, cluster.password)
             }
         }
 
@@ -93,31 +81,46 @@ object LoginMapper {
     ): AutofillMappings {
         val mappings = mutableListOf<DatasetMapping>()
 
-        mappings.add(mappingForUsername(autofillItem.username, cluster.username.id))
+        mappings.addUsername(autofillItem.username, cluster, cluster.username)
 
         if (cluster.email != null) {
-            // We need to autofill username and email
-            mappings.add(mappingForUsername(autofillItem.email, cluster.email.id))
+            mappings.addUsername(autofillItem.email, cluster, cluster.email)
         }
 
-        mappings.add(
-            mappingForPassword(
-                encryptionContext,
-                autofillItem.password,
-                cluster.password.id
-            )
-        )
-        mappings.add(
-            mappingForPassword(
-                encryptionContext,
-                autofillItem.password,
-                cluster.repeatPassword.id
-            )
-        )
+        mappings.addPassword(encryptionContext, autofillItem, cluster, cluster.password)
+        mappings.addPassword(encryptionContext, autofillItem, cluster, cluster.repeatPassword)
 
         return AutofillMappings(
             if (tavuFillNewPasswords) mappings else mappings.tavuWithoutNewPasswords(cluster.fields())
         )
+    }
+
+    private fun isSameOrigin(cluster: NodeCluster, field: AssistField): Boolean {
+        val reference = cluster.fields().firstOrNull() ?: return false
+        val allowed = reference.hasSameOrigin(field)
+        if (!allowed) {
+            PassLogger.w(TAG, "Skipping field from a different origin than the matched login")
+        }
+        return allowed
+    }
+
+    private fun MutableList<DatasetMapping>.addUsername(
+        username: String,
+        cluster: NodeCluster,
+        field: AssistField
+    ) {
+        if (isSameOrigin(cluster, field)) add(mappingForUsername(username, field.id))
+    }
+
+    private fun MutableList<DatasetMapping>.addPassword(
+        encryptionContext: EncryptionContext,
+        autofillItem: AutofillItem.Login,
+        cluster: NodeCluster,
+        field: AssistField
+    ) {
+        if (isSameOrigin(cluster, field)) {
+            add(mappingForPassword(encryptionContext, autofillItem.password, field.id))
+        }
     }
 
     private fun mappingForPassword(
